@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkySync 云享日历</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'sans-serif'],
+          },
+          colors: {
+            crew: {
+              flight: '#FFF1B8',       // 奶油黄（温暖多巴胺）
+              flightText: '#6B5215',
+              flightBorder: '#F2DA7B',
+              off: '#F1EEF6',          // 柔薰衣草灰
+              offText: '#5B5368',
+              standby: '#FFE0CC',      // 奶桃杏
+              standbyText: '#7D4B2F',
+              dest: '#F28B82',         // 珊瑚桃
+              destSoft: '#FFDAD6',
+              destText: '#7A2E28',
+              holiday: '#7DA8F0',      // 天空奶蓝
+              report: '#D96459',       // 温润珊瑚红
+            },
+            life: {
+              work: '#DCE9FA',         // 奶蓝
+              workText: '#2E4E7E',
+              fun: '#FFDCE5',          // 草莓奶昔粉
+              funText: '#7D354A',
+              gym: '#E8DCF9',          // 香芋奶紫
+              gymText: '#533A78',
+              travel: '#FFE5D1',       // 蜜桃橘
+              travelText: '#7A4728',
+              meetup: '#FFDCE5',       // 草莓奶昔粉
+              meetupText: '#7D354A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: #FFF9F3;
+      color: #463F3A;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .cal-cell {
+      min-height: 92px;
+      transition: background-color 0.15s ease;
+    }
+    @media (min-width: 768px) {
+      .cal-cell { min-height: 112px; }
+    }
+    .cal-cell:hover { background-color: #FFFBF7; }
+    :root {
+      --group-color: #F28B82;
+      --group-tint: #FFF0EE;
+      --group-border: #FFDAD6;
+    }
+    .group-themed-header {
+      border-top: 4px solid var(--group-color) !important;
+      background: linear-gradient(180deg, var(--group-tint) 0%, #FFFFFF 45%);
+    }
+    .group-themed-card { border-color: var(--group-border) !important; }
+    .cal-cell-overlap {
+      background: linear-gradient(180deg, #FFDAD6 0%, #FFF0EE 65%, #FFF7F5 100%) !important;
+      box-shadow: inset 0 0 0 1.5px rgba(242, 139, 130, 0.55);
+    }
+    .cal-cell-overlap:hover {
+      background: linear-gradient(180deg, #FFCDC7 0%, #FFE6E2 70%, #FFF3F1 100%) !important;
+    }
+    .floating-nav {
+      box-shadow: 0 10px 30px rgba(70, 63, 58, 0.12), 0 2px 6px rgba(70, 63, 58, 0.06);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.22s ease-out forwards; }
+    .event-pill {
+      font-size: 10px;
+      line-height: 1.25;
+      border-radius: 6px;
+      padding: 2px 4px;
+      word-break: break-word;
+    }
+    @media (min-width: 768px) {
+      .event-pill { font-size: 11px; padding: 3px 6px; }
+    }
+    .dest-bar {
+      font-size: 9.5px;
+      line-height: 1.1;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <div class="max-w-5xl mx-auto px-2.5 sm:px-5 pt-3 sm:pt-5">
+
+    <!-- Main Top Header (auto-hidden on Import view) -->
+    <header id="appHeader" class="group-themed-header bg-white rounded-3xl px-4 py-3.5 sm:px-6 sm:py-4 shadow-sm border border-[#F3E7DE] mb-3 transition-colors duration-200">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand + Month Switcher -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-2xl bg-[#F28B82] text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="plane" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <button id="prevMonthBtn" type="button" class="p-1 rounded-full hover:bg-[#FFF0EE] text-slate-500 transition" title="上个月">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <h1 id="monthTitle" class="text-base sm:text-lg font-bold tracking-tight text-[#463F3A] min-w-[104px] text-center">FEB 2027</h1>
+              <button id="nextMonthBtn" type="button" class="p-1 rounded-full hover:bg-[#FFF0EE] text-slate-500 transition" title="下个月">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 text-center">SkySync 云享日历</p>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex items-center gap-2">
+          <button id="openIgShareBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF0EE] text-[#7A2E28] border border-[#FFDAD6] text-xs font-medium hover:bg-[#FFE3DF] transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">分享卡片</span>
+          </button>
+          <button id="quickAddHeaderBtn" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#463F3A] text-white text-xs font-medium hover:opacity-90 transition shadow-sm">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>新增日程</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Group Switcher Row -->
+      <div class="mt-3.5 pt-3 border-t border-[#F7ECE4] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-1" id="groupTabs"></div>
+        <button id="openCreateGroupHeaderBtn" type="button" class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#FFF3EB] text-[#6B5215] text-[11px] font-medium hover:bg-[#FFE9DA] transition">
+          <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+          <span>建分组</span>
+        </button>
+      </div>
+
+      <!-- Profile Switcher Row -->
+      <div class="mt-2.5 pt-2.5 border-t border-[#F7ECE4] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="profileTabs"></div>
+        <div id="statsBar" class="flex items-center gap-2.5 text-xs text-slate-600 font-medium"></div>
+      </div>
+    </header>
+
+    <!-- View: Calendar -->
+    <main id="view-calendar" class="animate-fade-up space-y-3">
+      <!-- Quick One-Line Add -->
+      <form id="quickNLForm" class="bg-white rounded-2xl px-3 py-2 border border-[#F3E7DE] shadow-sm flex items-center gap-2">
+        <div class="w-7 h-7 rounded-xl bg-[#FFF1B8] text-[#6B5215] flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        </div>
+        <input id="quickNLInput" type="text" class="flex-1 min-w-0 bg-transparent text-xs text-[#463F3A] placeholder-slate-400 focus:outline-none py-1" placeholder="一句话加行程或输航班号：如「2月18日 SQ366」或「2月20日吃火锅 19:00」" />
+        <button type="submit" class="shrink-0 px-3 py-1.5 rounded-full bg-[#463F3A] text-white text-[11px] font-medium hover:opacity-90 transition">加入</button>
+      </form>
+
+      <!-- Legend & Toggles -->
+      <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-[#F3E7DE] shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div id="legendContainer" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600"></div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="previewOthersToggle" class="accent-[#F28B82] rounded" />
+            <span class="flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3 text-[#F28B82]"></i><span>预览他人视角</span></span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="plainLangToggle" class="accent-[#463F3A] rounded" checked />
+            <span>白话翻译代码</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Calendar Grid Card -->
+      <div class="group-themed-card bg-white rounded-3xl shadow-sm border overflow-hidden">
+        <div id="activeGroupRibbon" class="px-4 py-1.5 flex items-center justify-between text-[11px] font-semibold text-white" style="background:var(--group-color)">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-white/90"></span>
+            <span id="activeGroupRibbonText">当前圈子：伴伴</span>
+          </span>
+          <span id="activeGroupRibbonRight" class="text-[10px] opacity-90"></span>
+        </div>
+        <div class="grid grid-cols-7 border-b border-[#F3E7DE] bg-[#FFFBF7]">
+          <div class="py-2 text-center text-[11px] font-semibold text-[#D96459]">SUN</div>
+          <div class="py-2 text-center text-[11px] font-semibold text-slate-400">MON</div>
+          <div class="py-2 text-center text-[11px] font-semibold text-slate-400">TUE</div>
+          <div class="py-2 text-center text-[11px] font-semibold text-slate-400">WED</div>
+          <div class="py-2 text-center text-[11px] font-semibold text-slate-400">THU</div>
+          <div class="py-2 text-center text-[11px] font-semibold text-slate-400">FRI</div>
+          <div class="py-2 text-center text-[11px] font-semibold text-slate-400">SAT</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 divide-x divide-y divide-[#F7ECE4]"></div>
+      </div>
+
+      <!-- Overlap Free Days Strip (auto-hidden in single-person view) -->
+      <section id="highlightsSection" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-[#F3E7DE]">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-[#463F3A] flex items-center gap-2">
+            <i data-lucide="calendar-heart" class="w-4 h-4 text-[#F28B82]"></i>
+            <span id="highlightsTitle">本月共同空闲日</span>
+          </h2>
+          <span id="highlightsCount" class="text-[11px] text-slate-400"></span>
+        </div>
+        <div id="highlightsList" class="flex flex-wrap gap-2"></div>
+      </section>
+    </main>
+
+    <!-- View: Friends -->
+    <section id="view-friends" class="hidden animate-fade-up space-y-3">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#F3E7DE]">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-[#463F3A]">我的分组 / 圈子</h2>
+            <p class="text-xs text-slate-500 mt-0.5">把家人、伴侣、朋友分成不同圈子，互不打扰。</p>
+          </div>
+          <button id="openCreateGroupBtn" type="button" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#463F3A] text-white text-xs font-medium hover:opacity-90 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>新建分组</span>
+          </button>
+        </div>
+        <div id="groupsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#F3E7DE]">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-[#463F3A]">全部成员</h2>
+          <p class="text-xs text-slate-500 mt-0.5">点击成员名字下的备注即可随时修改（例如：大學室友、我的最愛、同事）。</p>
+        </div>
+        <div id="friendsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- View: Import (Clean screen, top header auto-hidden) -->
+    <section id="view-import" class="hidden animate-fade-up space-y-3 pt-2">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h2 class="text-lg font-bold text-[#463F3A]">行程导入</h2>
+          <p class="text-xs text-slate-500">支持上传 PDF、照片 / 截图，或直接粘贴文字快速加入日历</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- PDF / Photo Import -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#F3E7DE] flex flex-col">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-10 h-10 rounded-2xl bg-[#FFF1B8] text-[#6B5215] flex items-center justify-center">
+              <i data-lucide="file-up" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-[#463F3A]">行程导入</h3>
+              <p class="text-[11px] text-slate-500">支持 PDF、照片 / 截图</p>
+            </div>
+          </div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">导入到谁的日历？</label>
+          <select id="importTargetUser" class="mb-3 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#F2DA7B]"></select>
+          <div id="importDropZone" class="border-2 border-dashed border-[#EADBD1] rounded-2xl p-6 text-center hover:border-[#F28B82] hover:bg-[#FFF9F3] transition cursor-pointer flex-1 flex flex-col items-center justify-center">
+            <i data-lucide="upload-cloud" class="w-8 h-8 text-[#F28B82] mb-2"></i>
+            <p class="text-xs font-semibold text-[#463F3A]">选择 PDF 或照片 / 截图上传</p>
+            <p class="text-[11px] text-slate-400 mt-1">支持班表 PDF、餐厅订位或聊天约饭截图</p>
+            <input type="file" id="importFileInput" accept=".pdf,image/*" class="hidden" />
+          </div>
+          <p id="importStatusText" class="hidden mt-3 text-[11px] font-medium text-[#2E4E7E] bg-[#DCE9FA] rounded-xl px-3 py-2"></p>
+        </div>
+
+        <!-- Quick Text Paste -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#F3E7DE] flex flex-col">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-10 h-10 rounded-2xl bg-[#E8DCF9] text-[#533A78] flex items-center justify-center">
+              <i data-lucide="wand-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-[#463F3A]">快速粘贴日程</h3>
+              <p class="text-[11px] text-slate-500">输入日期与航班号或活动，自动识别加入</p>
+            </div>
+          </div>
+          <textarea id="smartPasteInput" rows="5" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#E8DCF9] resize-none flex-1" placeholder="例如：&#10;2027-02-18 SQ366&#10;2027-02-20 和 K 吃火锅 1900-2100"></textarea>
+          <div class="mt-3 flex gap-2">
+            <button id="fillSamplePasteBtn" type="button" class="px-3 py-2 rounded-full bg-[#F1EEF6] text-[#5B5368] text-xs font-medium hover:opacity-90">填入示例</button>
+            <button id="parsePasteBtn" type="button" class="flex-1 py-2 rounded-full bg-[#463F3A] text-white text-xs font-medium hover:opacity-90">识别并加入日历</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View: Settings (Warm cream background matching body) -->
+    <section id="view-settings" class="hidden animate-fade-up space-y-3">
+      <div class="bg-[#FFF9F3] rounded-3xl p-5 border border-[#F0E2D7] space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-[#F0E2D7]">
+          <div class="w-10 h-10 rounded-2xl bg-[#463F3A] text-white flex items-center justify-center">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-[#463F3A]">应用设置</h2>
+            <p class="text-xs text-slate-500">切换显示语言、公共假期国家与默认报道时间</p>
+          </div>
+        </div>
+
+        <!-- Global Language Dropdown -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-[#463F3A]" for="langSelect">显示语言 / Language</label>
+          <select id="langSelect" class="w-full rounded-2xl border border-[#EADBD1] bg-white px-3.5 py-2.5 text-xs font-medium text-[#463F3A] focus:outline-none focus:ring-2 focus:ring-[#7DA8F0]/40">
+            <option value="zh">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="ms">Bahasa Melayu</option>
+            <option value="th">ไทย</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Español</option>
+          </select>
+        </div>
+
+        <!-- Searchable Global Public Holiday Country Selector -->
+        <div class="pt-4 border-t border-[#F0E2D7] space-y-2.5">
+          <div>
+            <h3 class="text-xs font-bold text-[#463F3A]">公共假期国家 / 地区</h3>
+            <p class="text-[11px] text-slate-500">搜索并添加任何国家，可同时显示多个地区的公共假期。</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="holidayCountrySearch" type="text" list="allHolidayCountries" placeholder="搜索国家，如：日本、美国、澳大利亚、新加坡…" class="flex-1 rounded-2xl border border-[#EADBD1] bg-white px-3.5 py-2.5 text-xs text-[#463F3A] focus:outline-none focus:ring-2 focus:ring-[#7DA8F0]/40" />
+            <button id="addHolidayCountryBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-[#7DA8F0] text-white text-xs font-semibold hover:opacity-90 shrink-0">添加</button>
+          </div>
+          <datalist id="allHolidayCountries"></datalist>
+          <div id="selectedHolidayChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Reporting Lead Preference -->
+        <div class="pt-4 border-t border-[#F0E2D7] space-y-2.5">
+          <h3 class="text-xs font-bold text-[#463F3A]">默认报道时间（起飞前）</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="prefReportLead" class="rounded-2xl border border-[#EADBD1] bg-white px-3.5 py-2 text-xs text-[#463F3A] focus:outline-none">
+              <option value="60">起飞前 1 小时</option>
+              <option value="90">起飞前 1.5 小时</option>
+              <option value="120" selected>起飞前 2 小时</option>
+              <option value="150">起飞前 2.5 小时</option>
+            </select>
+            <button id="saveCrewPrefBtn" type="button" class="px-4 py-2 rounded-full bg-[#463F3A] text-white text-xs font-medium hover:opacity-90">保存偏好</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Floating Bottom Pill Navigation -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40">
+    <div class="floating-nav bg-white/95 backdrop-blur-md border border-[#F0E2D7] rounded-full p-1.5 flex items-center gap-1">
+      <button data-nav="calendar" type="button" class="nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#463F3A] text-white text-xs font-medium whitespace-nowrap transition">
+        <i data-lucide="calendar" class="w-4 h-4"></i><span>日历</span>
+      </button>
+      <button data-nav="friends" type="button" class="nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-slate-600 hover:bg-[#FFF0EE] text-xs font-medium whitespace-nowrap transition">
+        <i data-lucide="users" class="w-4 h-4"></i><span>好友</span>
+      </button>
+      <button data-nav="import" type="button" class="nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-slate-600 hover:bg-[#FFF0EE] text-xs font-medium whitespace-nowrap transition">
+        <i data-lucide="upload" class="w-4 h-4"></i><span>导入</span>
+      </button>
+      <button data-nav="settings" type="button" class="nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-slate-600 hover:bg-[#FFF0EE] text-xs font-medium whitespace-nowrap transition">
+        <i data-lucide="settings" class="w-4 h-4"></i><span>设置</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Day Detail Modal -->
+  <div id="dayModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col animate-fade-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="dayModalTitle" class="text-base font-bold text-[#463F3A]"></h3>
+          <p id="dayModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="closeDayModalBtn" type="button" class="p-2 rounded-full hover:bg-slate-100 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="dayModalBody" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-[#FFFBF7] flex justify-end">
+        <button id="dayModalAddBtn" type="button" class="w-full py-2.5 rounded-xl bg-[#463F3A] text-white text-xs font-medium hover:opacity-90 flex items-center justify-center gap-1.5">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>添加日程</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Event Modal -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-fade-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#463F3A]">新增日程</h3>
+        <button id="closeAddModalBtn" type="button" class="p-2 rounded-full hover:bg-slate-100 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="addEventForm" class="p-5 space-y-3.5 overflow-y-auto flex-1">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-tpl="meetup" class="px-2.5 py-1.5 rounded-lg bg-[#FFDCE5] text-[#7D354A] text-[11px] font-medium">约饭 / 聚会</button>
+          <button type="button" data-tpl="work" class="px-2.5 py-1.5 rounded-lg bg-[#DCE9FA] text-[#2E4E7E] text-[11px] font-medium">工作 / 班次</button>
+          <button type="button" data-tpl="gym" class="px-2.5 py-1.5 rounded-lg bg-[#E8DCF9] text-[#533A78] text-[11px] font-medium">运动 / 健身</button>
+          <button type="button" data-tpl="off" class="px-2.5 py-1.5 rounded-lg bg-[#F1EEF6] text-[#5B5368] text-[11px] font-medium">休息日</button>
+          <button type="button" data-tpl="flight" class="px-2.5 py-1.5 rounded-lg bg-[#FFF1B8] text-[#6B5215] text-[11px] font-medium">航班</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">日期</label>
+            <input type="date" id="eventDate" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">类型</label>
+            <select id="eventType" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white">
+              <option value="meetup">聚会 / 见面</option>
+              <option value="work">工作 / 班次</option>
+              <option value="gym">运动 / 健身</option>
+              <option value="flight">航班</option>
+              <option value="off">休息 / 休假</option>
+              <option value="travel">旅行 / 外站</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1" id="eventTitleLabel">标题</label>
+          <div class="flex gap-2">
+            <input type="text" id="eventTitle" required placeholder="例如：一起吃海底捞" class="flex-1 min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+            <button type="button" id="lookupFlightBtn" class="hidden shrink-0 px-3 py-2 rounded-xl bg-[#FFF1B8] text-[#6B5215] border border-[#F2DA7B] text-[11px] font-semibold">自动查航班</button>
+          </div>
+          <p id="flightLookupHint" class="hidden text-[10px] text-[#2E4E7E] bg-[#DCE9FA]/70 rounded-lg px-2.5 py-1.5 mt-1.5"></p>
+        </div>
+
+        <div id="flightExtraFields" class="hidden grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">航线</label>
+            <input type="text" id="eventRoute" placeholder="SIN-FCO" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">报道时间</label>
+            <input type="text" id="eventReportTime" placeholder="2355" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">时间（可选）</label>
+          <input type="text" id="eventTime" placeholder="例如：1900-2100" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+        </div>
+
+        <!-- Privacy & Share Targets (all checked by default) -->
+        <div class="p-3 rounded-2xl bg-[#FFF9F3] border border-[#F0E2D7] space-y-2.5">
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="flex items-center gap-2 text-xs font-medium text-[#463F3A]">
+              <i data-lucide="lock" class="w-3.5 h-3.5 text-[#F28B82]"></i>
+              <span>🔒 锁为私密日程（仅自己可见）</span>
+            </span>
+            <input type="checkbox" id="eventPrivate" class="accent-[#F28B82] rounded" />
+          </label>
+          <div id="shareTargetsWrap" class="pt-2 border-t border-[#F0E2D7] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-600">分享给好友 / 圈子（默认全选）</span>
+              <button type="button" id="toggleAllShareBtn" class="text-[10px] text-[#7A2E28] font-medium hover:underline">取消全选</button>
+            </div>
+            <div id="shareTargetsList" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="pt-1 flex gap-2">
+          <button type="button" id="cancelAddBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#463F3A] text-white text-xs font-medium hover:opacity-90">保存到日历</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Group Modal -->
+  <div id="groupModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-fade-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#463F3A]">新建日历分组</h3>
+        <button id="closeGroupModalBtn" type="button" class="p-2 rounded-full hover:bg-slate-100 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="createGroupForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">分组名称</label>
+          <input type="text" id="newGroupName" required placeholder="例如：周末饭搭子" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1.5">选择颜色</label>
+          <div class="flex items-center gap-2.5 flex-wrap" id="groupColorPicker">
+            <button type="button" data-gcolor="#F28B82" class="w-7 h-7 rounded-full ring-2 ring-offset-2 ring-[#463F3A]" style="background:#F28B82"></button>
+            <button type="button" data-gcolor="#7DA8F0" class="w-7 h-7 rounded-full" style="background:#7DA8F0"></button>
+            <button type="button" data-gcolor="#A78BFA" class="w-7 h-7 rounded-full" style="background:#A78BFA"></button>
+            <button type="button" data-gcolor="#F59E6B" class="w-7 h-7 rounded-full" style="background:#F59E6B"></button>
+            <button type="button" data-gcolor="#6FBFA8" class="w-7 h-7 rounded-full" style="background:#6FBFA8"></button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1.5">选择成员</label>
+          <div id="groupMemberCheckboxes" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="cancelGroupBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#463F3A] text-white text-xs font-medium">创建分组</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Share Card Modal -->
+  <div id="igModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-fade-up">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#463F3A] flex items-center gap-1.5">
+          <i data-lucide="share-2" class="w-4 h-4 text-[#F28B82]"></i>
+          <span>分享日历卡片</span>
+        </h3>
+        <button id="closeIgModalBtn" type="button" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 flex-1">
+        <div class="flex gap-1.5">
+          <button type="button" data-igmode="month" class="ig-mode-btn flex-1 py-1.5 rounded-full text-[11px] font-semibold bg-[#463F3A] text-white">本月班表</button>
+          <button type="button" data-igmode="flight" class="ig-mode-btn flex-1 py-1.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">单班分享</button>
+        </div>
+        <div id="shareFlightPickerWrap" class="hidden">
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">选择要分享哪一班</label>
+          <select id="shareFlightSelect" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#463F3A]"></select>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-platform="instagram" class="share-plat-btn px-2 py-1.5 rounded-xl border border-[#F28B82] bg-[#FFF0EE] text-[#7A2E28] text-[10.5px] font-semibold">Instagram</button>
+          <button type="button" data-platform="xhs" class="share-plat-btn px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[10.5px] font-medium">小红书</button>
+          <button type="button" data-platform="threads" class="share-plat-btn px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[10.5px] font-medium">Threads</button>
+          <button type="button" data-platform="tiktok" class="share-plat-btn px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[10.5px] font-medium">TikTok</button>
+          <button type="button" data-platform="facebook" class="share-plat-btn px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[10.5px] font-medium">Facebook</button>
+          <button type="button" data-platform="kakaotalk" class="share-plat-btn px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[10.5px] font-medium">KakaoTalk</button>
+        </div>
+        <div id="igPreviewCard" class="mx-auto w-[220px] aspect-[9/16] rounded-3xl p-4 flex flex-col justify-between shadow-lg border border-[#FFDAD6]" style="background:linear-gradient(160deg,#FFF9F3 0%,#FFF0EE 52%,#DCE9FA 100%)"></div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-100 bg-[#FFFBF7]">
+        <button id="downloadIgBtn" type="button" class="w-full py-2.5 rounded-xl bg-[#F28B82] text-white text-xs font-semibold hover:opacity-90 flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span id="downloadBtnText">下载图片发 Instagram</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Time Onboarding Modal (Type Country) -->
+  <div id="onboardingModal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-slate-900/45 backdrop-blur-[3px] p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4 animate-fade-up">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 rounded-2xl bg-[#DCE9FA] text-[#2E4E7E] mx-auto flex items-center justify-center">
+          <i data-lucide="globe-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-bold text-[#463F3A]">欢迎来到 SkySync 云享日历</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">输入你所在的国家/地区，我们会自动把公共假期标在日历上。</p>
+      </div>
+      <div class="space-y-2">
+        <input id="onboardingCountryInput" type="text" list="countrySuggestions" placeholder="如：新加坡 / 新加坡, 马来西亚" class="w-full rounded-2xl border border-[#7DA8F0] bg-[#FFFDFB] px-4 py-3 text-xs text-[#463F3A] focus:outline-none focus:ring-2 focus:ring-[#7DA8F0]/40" />
+        <datalist id="countrySuggestions"></datalist>
+        <p id="onboardingDetectedHint" class="text-[10.5px] text-[#2E4E7E] px-1">支持中文、英文或地区代码，可用逗号分隔多个国家</p>
+      </div>
+      <button id="onboardingConfirmBtn" type="button" class="w-full py-2.5 rounded-xl bg-[#463F3A] text-white text-xs font-semibold hover:opacity-90">确认并开始使用</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] hidden">
+    <div class="bg-[#463F3A] text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg" id="toastText">已更新</div>
+  </div>
+
+  <script>
+    const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const ALL_HOLIDAY_COUNTRIES = [
+      { code: 'SG', name: '🇸🇬 新加坡 (Singapore)' },
+      { code: 'MY', name: '🇲🇾 马来西亚 (Malaysia)' },
+      { code: 'TW', name: '🇹🇼 台湾 (Taiwan)' },
+      { code: 'TH', name: '🇹🇭 泰国 (Thailand)' },
+      { code: 'JP', name: '🇯🇵 日本 (Japan)' },
+      { code: 'KR', name: '🇰🇷 韩国 (South Korea)' },
+      { code: 'HK', name: '🇭🇰 香港 (Hong Kong)' },
+      { code: 'CN', name: '🇨🇳 中国 (China)' },
+      { code: 'US', name: '🇺🇸 美国 (United States)' },
+      { code: 'GB', name: '🇬🇧 英国 (United Kingdom)' },
+      { code: 'AU', name: '🇦🇺 澳大利亚 (Australia)' },
+      { code: 'NZ', name: '🇳🇿 新西兰 (New Zealand)' },
+      { code: 'CA', name: '🇨🇦 加拿大 (Canada)' },
+      { code: 'FR', name: '🇫🇷 法国 (France)' },
+      { code: 'DE', name: '🇩🇪 德国 (Germany)' },
+      { code: 'ID', name: '🇮🇩 印度尼西亚 (Indonesia)' },
+      { code: 'PH', name: '🇵🇭 菲律宾 (Philippines)' },
+      { code: 'VN', name: '🇻🇳 越南 (Vietnam)' },
+    ];
+
+    const CODE_TRANSLATIONS = {
+      'ATDO': '休息(可约)',
+      'OFFD': '公休(可约)',
+      'LOFF': '休息(可约)',
+      'AALV': '年假',
+      'MC': '病假在家',
+      'STBY': '待命',
+      'SSS1': '待命',
+      'SSSA': '早待命',
+      'SSSB': '晚待命',
+    };
+
+    const FLIGHT_DB = {
+      'SQ366':  { route: 'SIN-FCO', time: '0159-0753' },
+      'SQ365':  { route: 'FCO-SIN', time: '1111-0545+1' },
+      'SQ12':   { route: 'SIN-NRT', time: '0920-1705' },
+      'SQ11':   { route: 'NRT-SIN', time: '1850-0120+1' },
+      'SQ26':   { route: 'SIN-FRA', time: '2355-0640+1' },
+      'SQ25':   { route: 'FRA-SIN', time: '1125-0650+1' },
+      'SQ227':  { route: 'SIN-MEL', time: '2155-0815+1' },
+      'SQ238':  { route: 'MEL-SIN', time: '1035-1520' },
+      'SQ245':  { route: 'SIN-BNE', time: '0955-1945' },
+      'SQ246':  { route: 'BNE-SIN', time: '2325-0505+1' },
+      'SQ338':  { route: 'SIN-CDG', time: '1400-2100' },
+      'SQ337':  { route: 'CDG-SIN', time: '2220-1810+1' },
+      'SQ356':  { route: 'SIN-MXP', time: '0010-0650+1' },
+      'SQ355':  { route: 'MXP-SIN', time: '1220-0730+1' },
+      'SQ478':  { route: 'SIN-JNB', time: '0125-0610+1' },
+      'SQ479':  { route: 'JNB-SIN', time: '1340-0610+1' },
+      'SQ706':  { route: 'SIN-BKK', time: '0700-0825' },
+      'SQ705':  { route: 'BKK-SIN', time: '0940-1310' },
+      'SQ882':  { route: 'SIN-HKG', time: '0825-1225' },
+      'SQ883':  { route: 'HKG-SIN', time: '1410-1815' },
+      'MU6236': { route: 'HRB-PKX', time: '0735-0950' },
+      'MU795':  { route: 'PKX-KUL', time: '1745-0020+1' },
+      'MH607':  { route: 'KUL-SIN', time: '1925-2035' },
+    };
+
+    const INITIAL_USERS = {
+      lih:    { id: 'lih',    name: 'F',      note: '我自己',     color: '#F28B82', avatarBg: '#FFDAD6', avatarText: '#7A2E28' },
+      bf:     { id: 'bf',     name: 'K',      note: 'A350 机长',  color: '#7DA8F0', avatarBg: '#DCE9FA', avatarText: '#2E4E7E' },
+      meieer: { id: 'meieer', name: 'MeiEer', note: '好朋友',     color: '#A78BFA', avatarBg: '#E8DCF9', avatarText: '#533A78' },
+      alex:   { id: 'alex',   name: 'Alex',   note: '家人',       color: '#6FBFA8', avatarBg: '#D8F1E9', avatarText: '#2B5B4C' },
+      chloe:  { id: 'chloe',  name: 'Chloe',  note: '大学好友',   color: '#F59E6B', avatarBg: '#FFE5D1', avatarText: '#7A4728' },
+    };
+
+    const INITIAL_GROUPS = [
+      { id: 'all',     name: '全部成员',   color: '#9C8C84', members: ['lih', 'bf', 'meieer', 'alex', 'chloe'], isSystem: true },
+      { id: 'couple',  name: '伴伴',       color: '#F28B82', members: ['lih', 'bf'], isSystem: false },
+      { id: 'family',  name: '家人组',     color: '#6FBFA8', members: ['lih', 'alex'], isSystem: false },
+      { id: 'besties', name: '闺蜜死党组', color: '#A78BFA', members: ['lih', 'meieer'], isSystem: false },
+    ];
+
+    const INITIAL_EVENTS = [
+      // F (lih) - FEB 2027
+      { id: 'lf_1', user: 'lih', date: '2027-02-01', type: 'off', title: 'ATDO' },
+      { id: 'lf_2', user: 'lih', date: '2027-02-02', type: 'off', title: 'ATDO' },
+      { id: 'lf_3', user: 'lih', date: '2027-02-03', type: 'dest', title: 'HKG' },
+      { id: 'lf_4', user: 'lih', date: '2027-02-03', type: 'flight', title: 'SQ882', route: 'SIN-HKG', time: '0825-1225', reportTime: '0625' },
+      { id: 'lf_5', user: 'lih', date: '2027-02-03', type: 'flight', title: 'SQ883', route: 'HKG-SIN', time: '1410-1815' },
+      { id: 'lf_6', user: 'lih', date: '2027-02-04', type: 'off', title: 'ATDO' },
+      { id: 'lf_7', user: 'lih', date: '2027-02-05', type: 'off', title: 'AALV' },
+      { id: 'lf_8', user: 'lih', date: '2027-02-06', type: 'off', title: 'AALV' },
+      { id: 'lf_9', user: 'lih', date: '2027-02-07', type: 'off', title: 'AALV' },
+      { id: 'lf_10', user: 'lih', date: '2027-02-08', type: 'off', title: 'AALV' },
+      { id: 'lf_11', user: 'lih', date: '2027-02-09', type: 'off', title: 'AALV' },
+      { id: 'lf_12', user: 'lih', date: '2027-02-10', endDate: '2027-02-12', type: 'dest', title: 'WSI' },
+      { id: 'lf_13', user: 'lih', date: '2027-02-10', type: 'flight', title: 'SQ261', route: 'SIN-WSI', time: '0955-2045', reportTime: '0755' },
+      { id: 'lf_14', user: 'lih', date: '2027-02-11', type: 'flight', title: 'SQ262', route: 'WSI-SIN', time: '2355-0515+1', reportTime: '2255' },
+      { id: 'lf_15', user: 'lih', date: '2027-02-13', type: 'off', title: 'ATDO' },
+      { id: 'lf_16', user: 'lih', date: '2027-02-14', endDate: '2027-02-16', type: 'dest', title: 'CHC' },
+      { id: 'lf_17', user: 'lih', date: '2027-02-14', type: 'flight', title: 'SQ295', route: 'SIN-CHC', time: '0900-2350', reportTime: '0700' },
+      { id: 'lf_18', user: 'lih', date: '2027-02-16', type: 'flight', title: 'SQ296', route: 'CHC-SIN', time: '0105-0640' },
+      { id: 'lf_19', user: 'lih', date: '2027-02-17', type: 'off', title: 'ATDO' },
+      { id: 'lf_20', user: 'lih', date: '2027-02-18', type: 'off', title: 'AALV' },
+      { id: 'lf_21', user: 'lih', date: '2027-02-19', type: 'off', title: 'AALV' },
+      { id: 'lf_22', user: 'lih', date: '2027-02-20', type: 'off', title: 'AALV' },
+      { id: 'lf_23', user: 'lih', date: '2027-02-21', type: 'off', title: 'AALV' },
+      { id: 'lf_24', user: 'lih', date: '2027-02-22', type: 'off', title: 'AALV' },
+      { id: 'lf_25', user: 'lih', date: '2027-02-23', type: 'off', title: 'AALV' },
+      { id: 'lf_26', user: 'lih', date: '2027-02-24', endDate: '2027-02-28', type: 'dest', title: 'JNB' },
+      { id: 'lf_27', user: 'lih', date: '2027-02-24', type: 'flight', title: 'SQ478', route: 'SIN-JNB', time: '0125-0610+1', reportTime: '2325' },
+      { id: 'lf_28', user: 'lih', date: '2027-02-28', type: 'flight', title: 'SQ479', route: 'JNB-SIN', time: '1340-', reportTime: '1240' },
+      // K (bf) - FEB 2027
+      { id: 'bf_1', user: 'bf', date: '2027-02-01', type: 'off', title: 'LOFF' },
+      { id: 'bf_2', user: 'bf', date: '2027-02-02', endDate: '2027-02-06', type: 'dest', title: 'MXP' },
+      { id: 'bf_3', user: 'bf', date: '2027-02-02', type: 'flight', title: 'SQ356', route: 'SIN-MXP', time: '0010-0650+1', reportTime: '2310' },
+      { id: 'bf_4', user: 'bf', date: '2027-02-05', type: 'flight', title: 'SQ355', route: 'MXP-SIN', time: '1220-0730+1', reportTime: '1120' },
+      { id: 'bf_5', user: 'bf', date: '2027-02-07', type: 'off', title: 'ATDO' },
+      { id: 'bf_6', user: 'bf', date: '2027-02-08', type: 'off', title: 'ATDO' },
+      { id: 'bf_7', user: 'bf', date: '2027-02-09', endDate: '2027-02-12', type: 'dest', title: 'CDG' },
+      { id: 'bf_8', user: 'bf', date: '2027-02-09', type: 'flight', title: 'SQ338', route: 'SIN-CDG', time: '1400-2100', reportTime: '1300' },
+      { id: 'bf_9', user: 'bf', date: '2027-02-11', type: 'flight', title: 'SQ337', route: 'CDG-SIN', time: '2220-1810+1', reportTime: '2120' },
+      { id: 'bf_10', user: 'bf', date: '2027-02-13', type: 'off', title: 'ATDO' },
+      { id: 'bf_11', user: 'bf', date: '2027-02-14', type: 'off', title: 'ATDO' },
+      { id: 'bf_12', user: 'bf', date: '2027-02-18', type: 'off', title: 'AALV' },
+      { id: 'bf_13', user: 'bf', date: '2027-02-19', type: 'off', title: 'AALV' },
+      { id: 'bf_14', user: 'bf', date: '2027-02-20', type: 'off', title: 'AALV' },
+      { id: 'bf_15', user: 'bf', date: '2027-02-21', type: 'off', title: 'AALV' },
+      { id: 'bf_16', user: 'bf', date: '2027-02-22', type: 'off', title: 'AALV' },
+      { id: 'bf_17', user: 'bf', date: '2027-02-23', type: 'off', title: 'AALV' },
+      { id: 'bf_18', user: 'bf', date: '2027-02-24', type: 'off', title: 'AALV' },
+      { id: 'bf_19', user: 'bf', date: '2027-02-25', type: 'off', title: 'AALV' },
+      { id: 'bf_20', user: 'bf', date: '2027-02-26', type: 'flight', title: 'SQ706', route: 'SIN-BKK', time: '0700-0825', reportTime: '0600' },
+      { id: 'bf_21', user: 'bf', date: '2027-02-27', type: 'off', title: 'LOFF' },
+      // Life / Friend sample events
+      { id: 'm1', user: 'meieer', date: '2027-02-06', type: 'meetup', title: '新年聚餐', time: '1830' },
+      { id: 'm2', user: 'meieer', date: '2027-02-12', type: 'gym', title: '普拉提', time: '1900' },
+      { id: 'a1', user: 'alex', date: '2027-02-07', type: 'meetup', title: '家庭早茶', time: '1000' },
+      { id: 'c1', user: 'chloe', date: '2027-02-20', type: 'work', title: '设计评审', time: '1400' },
+      // Public Holidays
+      { id: 'h_sg1', user: 'holiday', region: 'SG', date: '2027-02-06', type: 'holiday', title: '🇸🇬 初一 CNY' },
+      { id: 'h_sg2', user: 'holiday', region: 'SG', date: '2027-02-07', type: 'holiday', title: '🇸🇬 初二 CNY' },
+      { id: 'h_my1', user: 'holiday', region: 'MY', date: '2027-02-01', type: 'holiday', title: '🇲🇾 FT Day' },
+      { id: 'h_my2', user: 'holiday', region: 'MY', date: '2027-02-06', type: 'holiday', title: '🇲🇾 CNY' },
+      { id: 'h_tw1', user: 'holiday', region: 'TW', date: '2027-02-05', endDate: '2027-02-09', type: 'holiday', title: '🇹🇼 春節連假' },
+      { id: 'h_tw2', user: 'holiday', region: 'TW', date: '2027-02-28', type: 'holiday', title: '🇹🇼 和平紀念日' },
+      { id: 'h_th1', user: 'holiday', region: 'TH', date: '2027-02-21', type: 'holiday', title: '🇹🇭 Makha Bucha' },
+    ];
+
+    let state = {
+      currentYear: 2027,
+      currentMonth: 1, // FEB 2027
+      activeGroup: 'couple',
+      activeProfile: 'overlap',
+      activeNav: 'calendar',
+      plainLanguage: true,
+      previewAsOthers: false,
+      lang: 'zh',
+      holidayRegions: ['SG'],
+      onboardingDone: false,
+      reportLead: 120,
+      selectedDate: '2027-02-18',
+      newGroupColor: '#F28B82',
+      users: JSON.parse(JSON.stringify(INITIAL_USERS)),
+      groups: JSON.parse(JSON.stringify(INITIAL_GROUPS)),
+      events: JSON.parse(JSON.stringify(INITIAL_EVENTS)),
+    };
+
+    try {
+      const raw = localStorage.getItem('skysync_clean_v1');
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved.users) state.users = saved.users;
+        if (saved.groups) state.groups = saved.groups;
+        if (saved.events) state.events = saved.events;
+        if (Array.isArray(saved.holidayRegions) && saved.holidayRegions.length) state.holidayRegions = saved.holidayRegions;
+        if (saved.lang) state.lang = saved.lang;
+        if (saved.reportLead) state.reportLead = saved.reportLead;
+        if (typeof saved.onboardingDone === 'boolean') state.onboardingDone = saved.onboardingDone;
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('skysync_clean_v1', JSON.stringify({
+          users: state.users,
+          groups: state.groups,
+          events: state.events,
+          holidayRegions: state.holidayRegions,
+          lang: state.lang,
+          reportLead: state.reportLead,
+          onboardingDone: state.onboardingDone,
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function fmtDate(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function isDateInRange(ds, start, end) {
+      return ds >= start && ds <= (end || start);
+    }
+
+    function hexToRgba(hex, a) {
+      const c = (hex || '#F28B82').replace('#', '');
+      const n = parseInt(c, 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    }
+
+    function getActiveGroup() {
+      return state.groups.find(g => g.id === state.activeGroup) || state.groups[0];
+    }
+
+    function getGroupMembers() {
+      const g = getActiveGroup();
+      return g.id === 'all' ? Object.keys(state.users) : g.members.filter(id => state.users[id]);
+    }
+
+    function calcReportTime(depHHMM, leadMins) {
+      if (!depHHMM || depHHMM.length < 4) return '';
+      const h = parseInt(depHHMM.slice(0, 2), 10);
+      const m = parseInt(depHHMM.slice(2, 4), 10);
+      if (isNaN(h) || isNaN(m)) return '';
+      const total = (h * 60 + m - leadMins + 1440) % 1440;
+      return `${String(Math.floor(total / 60)).padStart(2, '0')}${String(total % 60).padStart(2, '0')}`;
+    }
+
+    function lookupFlightByCode(rawText) {
+      const m = (rawText || '').toUpperCase().match(/\b([A-Z]{2}\d{1,4})\b/);
+      if (!m) return null;
+      const code = m[1];
+      const hit = FLIGHT_DB[code];
+      if (!hit) return null;
+      const leadMins = Number(state.reportLead) || 120;
+      return {
+        code,
+        route: hit.route,
+        time: hit.time,
+        reportTime: calcReportTime(hit.time.split('-')[0], leadMins),
+        leadMins,
+      };
+    }
+
+    function getEventLabel(ev) {
+      if (state.plainLanguage && CODE_TRANSLATIONS[ev.title]) return CODE_TRANSLATIONS[ev.title];
+      return ev.title;
+    }
+
+    function isUserFree(uid, ds) {
+      const evs = state.events.filter(e => e.user === uid && isDateInRange(ds, e.date, e.endDate));
+      const busy = evs.some(e => e.type === 'flight' || e.type === 'dest' || e.type === 'standby');
+      if (uid === 'lih' || uid === 'bf') return !busy && evs.some(e => e.type === 'off');
+      return !busy;
+    }
+
+    function getOverlapDays(y, m) {
+      const days = new Date(y, m + 1, 0).getDate();
+      const members = getGroupMembers();
+      const res = [];
+      for (let d = 1; d <= days; d++) {
+        const ds = fmtDate(y, m, d);
+        if (members.length && members.every(id => isUserFree(id, ds))) res.push(ds);
+      }
+      return res;
+    }
+
+    function applyTheme() {
+      const g = getActiveGroup();
+      document.documentElement.style.setProperty('--group-color', g.color);
+      document.documentElement.style.setProperty('--group-tint', hexToRgba(g.color, 0.12));
+      document.documentElement.style.setProperty('--group-border', hexToRgba(g.color, 0.35));
+      document.getElementById('activeGroupRibbonText').textContent = `当前圈子：${g.name}`;
+      document.getElementById('activeGroupRibbonRight').textContent = `${getGroupMembers().length} 人`;
+    }
+
+    function renderGroupTabs() {
+      const box = document.getElementById('groupTabs');
+      box.innerHTML = state.groups.map(g => {
+        const active = g.id === state.activeGroup;
+        return `<button type="button" data-group="${g.id}" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${active ? 'text-white border-transparent shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-[#FFFBF7]'}" style="${active ? `background:${g.color}` : ''}">
+          <span class="w-2 h-2 rounded-full" style="background:${active ? '#FFFFFF' : g.color}"></span>
+          <span>${g.name}</span>
+        </button>`;
+      }).join('');
+      box.querySelectorAll('[data-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeGroup = btn.dataset.group;
+          const allowed = getGroupMembers();
+          if (state.activeProfile !== 'overlap' && !allowed.includes(state.activeProfile)) state.activeProfile = 'overlap';
+          renderAll();
+        });
+      });
+    }
+
+    function renderProfileTabs() {
+      const box = document.getElementById('profileTabs');
+      const members = getGroupMembers();
+      const g = getActiveGroup();
+      const tabs = [
+        { id: 'overlap', label: g.id === 'all' ? '共同空闲' : `${g.name}重合`, color: '#6FBFA8' },
+        ...members.map(id => ({ id, label: state.users[id].name, color: state.users[id].color }))
+      ];
+      box.innerHTML = tabs.map(t => {
+        const active = t.id === state.activeProfile;
+        return `<button type="button" data-profile="${t.id}" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition ${active ? 'bg-[#463F3A] text-white border-[#463F3A]' : 'bg-[#FFFBF7] text-slate-600 border-[#EFE2D8] hover:bg-[#FFF0EE]'}">
+          <span class="w-2 h-2 rounded-full" style="background:${t.color}"></span>
+          <span>${t.label}</span>
+        </button>`;
+      }).join('');
+      box.querySelectorAll('[data-profile]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeProfile = btn.dataset.profile;
+          renderAll();
+        });
+      });
+    }
+
+    function renderStatsBar() {
+      const bar = document.getElementById('statsBar');
+      const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}`;
+      if (state.activeProfile === 'overlap') {
+        const ov = getOverlapDays(state.currentYear, state.currentMonth).length;
+        bar.innerHTML = `<span class="px-2.5 py-1 rounded-full bg-[#FFF0EE] text-[#7A2E28] font-semibold">共同空闲 ${ov} 天</span>`;
+      } else {
+        const flt = state.events.filter(e => e.user === state.activeProfile && e.type === 'flight' && e.date.startsWith(prefix)).length;
+        const off = state.events.filter(e => e.user === state.activeProfile && e.type === 'off' && e.date.startsWith(prefix)).length;
+        bar.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-[#FFF1B8] text-[#6B5215]">FLT ${flt}</span><span class="px-2 py-0.5 rounded-full bg-[#F1EEF6] text-[#5B5368]">OFF ${off}</span>`;
+      }
+    }
+
+    function renderLegend() {
+      const items = [
+        { c: '#FFF1B8', b: '#F2DA7B', t: '航班' },
+        { c: '#F28B82', b: '#F28B82', t: '停留(F)' },
+        { c: '#7DA8F0', b: '#7DA8F0', t: '停留(K)' },
+        { c: '#F1EEF6', b: '#DDD6E6', t: '休息' },
+        { c: '#DCE9FA', b: '#B9D0EE', t: '工作' },
+        { c: '#FFDCE5', b: '#F3BCCB', t: '聚会' },
+        { c: '#E8DCF9', b: '#CDB9EC', t: '运动' },
+      ];
+      document.getElementById('legendContainer').innerHTML = items.map(i =>
+        `<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border" style="background:${i.c};border-color:${i.b}"></span>${i.t}</span>`
+      ).join('');
+    }
+
+    function renderCalendarGrid() {
+      const grid = document.getElementById('calendarGrid');
+      const y = state.currentYear, m = state.currentMonth;
+      document.getElementById('monthTitle').textContent = `${MONTH_NAMES[m]} ${y}`;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const prevDays = new Date(y, m, 0).getDate();
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      const overlaps = new Set(getOverlapDays(y, m));
+      const members = getGroupMembers();
+      let html = '';
+
+      for (let i = 0; i < totalCells; i++) {
+        let cy = y, cm = m, cd = 0, other = false;
+        if (i < firstDay) { cd = prevDays - firstDay + 1 + i; cm = m - 1; if (cm < 0) { cm = 11; cy--; } other = true; }
+        else if (i >= firstDay + daysInMonth) { cd = i - firstDay - daysInMonth + 1; cm = m + 1; if (cm > 11) { cm = 0; cy++; } other = true; }
+        else { cd = i - firstDay + 1; }
+        const ds = fmtDate(cy, cm, cd);
+        const isOverlap = state.activeProfile === 'overlap' && overlaps.has(ds) && !other;
+
+        const dayEvents = state.events.filter(ev => {
+          if (ev.type === 'holiday') return state.holidayRegions.includes(ev.region) && isDateInRange(ds, ev.date, ev.endDate);
+          if (ev.isPrivate && state.previewAsOthers) return false;
+          if (!isDateInRange(ds, ev.date, ev.endDate)) return false;
+          if (state.activeProfile === 'overlap') return ev.user === 'shared' || members.includes(ev.user);
+          return ev.user === state.activeProfile || ev.user === 'shared';
+        });
+
+        const destBars = dayEvents.filter(e => e.type === 'dest');
+        const bodyEvents = dayEvents.filter(e => e.type !== 'dest');
+        const destHtml = destBars.map(b => {
+          const u = state.users[b.user];
+          const bg = (u && u.color) || '#F28B82';
+          const isStart = b.date === ds;
+          const isEnd = (b.endDate || b.date) === ds;
+          const rCls = isStart && isEnd ? 'rounded-md' : isStart ? 'rounded-l-md -mr-1' : isEnd ? 'rounded-r-md -ml-1' : '-mx-1';
+          const label = (isStart || cd === 1 || new Date(cy, cm, cd).getDay() === 0) ? `${state.activeProfile === 'overlap' && u ? u.name[0] + '·' : ''}${b.title}` : '';
+          return `<div class="dest-bar text-white ${rCls} mb-0.5 truncate px-1" style="background:${bg}">${label}</div>`;
+        }).join('');
+
+        const pillsHtml = bodyEvents.slice(0, 3).map(ev => {
+          const u = state.users[ev.user];
+          const dot = state.activeProfile === 'overlap' && u ? `<span class="inline-block w-1.5 h-1.5 rounded-full mr-1 shrink-0" style="background:${u.color}"></span>` : '';
+          const lock = ev.isPrivate ? ' 🔒' : '';
+          if (ev.type === 'holiday') return `<div class="event-pill bg-crew-holiday text-white font-semibold text-center truncate">${ev.title}</div>`;
+          if (ev.type === 'flight') return `<div class="event-pill bg-crew-flight border border-crew-flightBorder text-crew-flightText"><div class="font-bold truncate flex items-center">${dot}${ev.title}${lock}</div><div class="text-[9px] truncate opacity-85">${ev.route || ''}</div></div>`;
+          if (ev.type === 'off') return `<div class="event-pill bg-crew-off text-crew-offText font-semibold text-center truncate flex items-center justify-center">${dot}${getEventLabel(ev)}${lock}</div>`;
+          if (ev.type === 'work') return `<div class="event-pill bg-life-work text-life-workText font-medium truncate flex items-center">${dot}${ev.title}${lock}</div>`;
+          if (ev.type === 'gym') return `<div class="event-pill bg-life-gym text-life-gymText font-medium truncate flex items-center">${dot}${ev.title}${lock}</div>`;
+          if (ev.type === 'meetup') return `<div class="event-pill bg-life-meetup text-life-meetupText font-semibold truncate flex items-center">${dot}${ev.title}${lock}</div>`;
+          return `<div class="event-pill bg-life-travel text-life-travelText font-medium truncate flex items-center">${dot}${ev.title}${lock}</div>`;
+        }).join('');
+
+        const more = bodyEvents.length > 3 ? `<div class="text-[9px] text-slate-400 text-center">+${bodyEvents.length - 3}</div>` : '';
+        html += `<div data-date="${ds}" class="cal-cell p-1 sm:p-1.5 cursor-pointer flex flex-col ${other ? 'opacity-35 bg-[#FFFBF7]' : ''} ${isOverlap ? 'cal-cell-overlap' : ''}">
+          <div class="flex items-center justify-between mb-0.5 px-0.5">
+            <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${isOverlap ? 'bg-[#F28B82] text-white shadow-sm' : 'text-slate-700 font-semibold'}">${cd}</span>
+            ${isOverlap ? `<span class="text-[9px] font-bold text-[#7A2E28] bg-white/90 border border-[#F28B82]/50 px-1.5 py-0.5 rounded-full shadow-xs leading-none">可约</span>` : ''}
+          </div>
+          ${destHtml}
+          <div class="space-y-0.5 flex-1">${pillsHtml}${more}</div>
+        </div>`;
+      }
+      grid.innerHTML = html;
+      grid.querySelectorAll('[data-date]').forEach(cell => cell.addEventListener('click', () => openDayModal(cell.dataset.date)));
+    }
+
+    function renderHighlights() {
+      const sec = document.getElementById('highlightsSection');
+      if (state.activeProfile !== 'overlap') {
+        sec.classList.add('hidden');
+        return;
+      }
+      sec.classList.remove('hidden');
+      const y = state.currentYear, m = state.currentMonth;
+      const ov = getOverlapDays(y, m);
+      const wk = ['日','一','二','三','四','五','六'];
+      document.getElementById('highlightsTitle').textContent = `本月「${getActiveGroup().name}」共同空闲日`;
+      document.getElementById('highlightsCount').textContent = `共 ${ov.length} 天`;
+      const chips = ov.map(ds => {
+        const d = new Date(ds + 'T00:00:00');
+        return `<button type="button" data-qd="${ds}" class="px-3 py-1.5 rounded-full bg-[#FFF0EE] border border-[#FFDAD6] hover:bg-[#FFE3DF] text-[#7A2E28] text-xs font-semibold transition">${d.getMonth()+1}/${d.getDate()}(${wk[d.getDay()]})</button>`;
+      }).join('');
+      const list = document.getElementById('highlightsList');
+      list.innerHTML = chips || `<span class="text-xs text-slate-400">本月暂无共同空闲日</span>`;
+      list.querySelectorAll('[data-qd]').forEach(b => b.addEventListener('click', () => openDayModal(b.dataset.qd)));
+    }
+
+    function renderFriendsView() {
+      const gList = document.getElementById('groupsList');
+      gList.innerHTML = state.groups.map(g => `
+        <div class="p-4 rounded-2xl border border-[#F3E7DE] bg-[#FFFBF7] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${g.color}"></span>
+            <span class="text-sm font-bold text-[#463F3A] truncate">${g.name}</span>
+          </div>
+          <button type="button" data-enter-group="${g.id}" class="px-3 py-1 rounded-full bg-[#463F3A] text-white text-[10.5px] font-medium">查看</button>
+        </div>
+      `).join('');
+      gList.querySelectorAll('[data-enter-group]').forEach(b => b.addEventListener('click', () => {
+        state.activeGroup = b.dataset.enterGroup;
+        state.activeProfile = 'overlap';
+        switchNav('calendar');
+      }));
+
+      const fList = document.getElementById('friendsList');
+      fList.innerHTML = Object.values(state.users).map(u => `
+        <div class="p-4 rounded-2xl border border-[#F3E7DE] bg-[#FFFBF7] flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0" style="background:${u.avatarBg};color:${u.avatarText}">${u.name[0]}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-bold text-[#463F3A] truncate">${u.name}</div>
+            <div class="mt-0.5 flex items-center gap-1">
+              <button type="button" data-edit-note="${u.id}" class="text-left text-[11px] text-slate-500 hover:text-[#7A2E28] truncate flex items-center gap-1">
+                <span>${u.note || '点击添加备注'}</span>
+                <i data-lucide="pencil" class="w-3 h-3 opacity-60 shrink-0"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      fList.querySelectorAll('[data-edit-note]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uid = btn.dataset.editNote;
+          const u = state.users[uid];
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = u.note || '';
+          input.placeholder = '写上他是你的谁';
+          input.className = 'w-full text-[11px] rounded-lg border border-[#F28B82] bg-white px-2 py-1 focus:outline-none';
+          btn.replaceWith(input);
+          input.focus();
+          const save = () => {
+            u.note = input.value.trim();
+            saveState();
+            renderFriendsView();
+            showToast(`已更新 ${u.name} 的备注`);
+          };
+          input.addEventListener('blur', save);
+          input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSelectedHolidayChips() {
+      const dl = document.getElementById('allHolidayCountries');
+      const dlOnb = document.getElementById('countrySuggestions');
+      const opts = ALL_HOLIDAY_COUNTRIES.map(c => `<option value="${c.name}"></option>`).join('');
+      if (dl) dl.innerHTML = opts;
+      if (dlOnb) dlOnb.innerHTML = opts;
+      const box = document.getElementById('selectedHolidayChips');
+      if (!box) return;
+      box.innerHTML = state.holidayRegions.map(code => {
+        const hit = ALL_HOLIDAY_COUNTRIES.find(c => c.code === code);
+        const label = hit ? hit.name : code;
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCE9FA] text-[#2E4E7E] text-xs font-medium">${label}<button type="button" data-rm-hol="${code}" class="hover:text-[#D96459] font-bold">×</button></span>`;
+      }).join('');
+      box.querySelectorAll('[data-rm-hol]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.holidayRegions = state.holidayRegions.filter(c => c !== btn.dataset.rmHol);
+          saveState();
+          renderSelectedHolidayChips();
+          renderCalendarGrid();
+        });
+      });
+    }
+
+    function switchNav(view) {
+      state.activeNav = view;
+      ['calendar', 'friends', 'import', 'settings'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      // Hide top header bar when on Import view
+      document.getElementById('appHeader').classList.toggle('hidden', view === 'import');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.classList.toggle('bg-[#463F3A]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+      if (view === 'friends') renderFriendsView();
+      if (view === 'import') {
+        document.getElementById('importTargetUser').innerHTML = Object.values(state.users).map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+      }
+      if (view === 'settings') renderSelectedHolidayChips();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openDayModal(ds) {
+      state.selectedDate = ds;
+      const d = new Date(ds + 'T00:00:00');
+      const wk = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];
+      document.getElementById('dayModalTitle').textContent = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+      document.getElementById('dayModalSubtitle').textContent = wk;
+      const evs = state.events.filter(e => e.type !== 'dest' && isDateInRange(ds, e.date, e.endDate) && !(e.isPrivate && state.previewAsOthers));
+      const body = document.getElementById('dayModalBody');
+      if (!evs.length) {
+        body.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">这一天暂无日程，点击下方添加吧！</div>`;
+      } else {
+        body.innerHTML = evs.map(ev => {
+          const u = state.users[ev.user];
+          return `<div class="p-3 rounded-2xl bg-[#FFFBF7] border border-[#F3E7DE] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${u ? u.avatarBg : '#DCE9FA'};color:${u ? u.avatarText : '#2E4E7E'}">${u ? u.name : ev.type === 'holiday' ? '假期' : '共同'}</span>
+                ${ev.isPrivate ? '<span class="text-[10px]">🔒</span>' : ''}
+              </div>
+              <div class="text-sm font-bold text-[#463F3A] truncate">${ev.title} ${ev.route || ''}</div>
+              ${ev.time ? `<div class="text-xs text-slate-500">${ev.time}${ev.reportTime ? ` · 报道 ${ev.reportTime}` : ''}</div>` : ''}
+            </div>
+            ${ev.type !== 'holiday' ? `<button type="button" data-del-ev="${ev.id}" class="p-1.5 text-slate-400 hover:text-[#D96459]"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+          </div>`;
+        }).join('');
+        body.querySelectorAll('[data-del-ev]').forEach(b => b.addEventListener('click', () => {
+          state.events = state.events.filter(e => e.id !== b.dataset.delEv);
+          saveState();
+          renderAll();
+          openDayModal(ds);
+          showToast('已删除日程');
+        }));
+      }
+      document.getElementById('dayModal').classList.remove('hidden');
+      document.getElementById('dayModal').classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateAddModalFlightUI() {
+      const isFlight = document.getElementById('eventType').value === 'flight';
+      document.getElementById('lookupFlightBtn').classList.toggle('hidden', !isFlight);
+      document.getElementById('flightExtraFields').classList.toggle('hidden', !isFlight);
+      document.getElementById('eventTitleLabel').textContent = isFlight ? '航班号（输入后点击自动查航班）' : '标题';
+      document.getElementById('eventTitle').placeholder = isFlight ? '例如：SQ366' : '例如：一起吃海底捞';
+      if (!isFlight) document.getElementById('flightLookupHint').classList.add('hidden');
+    }
+
+    function renderShareTargetsCheckboxes() {
+      const box = document.getElementById('shareTargetsList');
+      const items = [
+        ...Object.values(state.users).filter(u => u.id !== 'lih').map(u => ({ id: u.id, label: u.name })),
+        ...state.groups.filter(g => !g.isSystem).map(g => ({ id: `grp:${g.id}`, label: g.name }))
+      ];
+      box.innerHTML = items.map(it => `<label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#EADBD1] text-[11px] font-medium cursor-pointer"><input type="checkbox" class="share-target-cb accent-[#F28B82]" value="${it.id}" checked /><span>${it.label}</span></label>`).join('');
+    }
+
+    function openAddModal(dateStr) {
+      document.getElementById('eventDate').value = dateStr || state.selectedDate || '2027-02-18';
+      document.getElementById('eventPrivate').checked = false;
+      document.getElementById('shareTargetsWrap').classList.remove('opacity-40', 'pointer-events-none');
+      renderShareTargetsCheckboxes();
+      updateAddModalFlightUI();
+      document.getElementById('addModal').classList.remove('hidden');
+      document.getElementById('addModal').classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderGroupTabs();
+      renderProfileTabs();
+      renderStatsBar();
+      renderLegend();
+      renderCalendarGrid();
+      renderHighlights();
+      renderSelectedHolidayChips();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      state.currentMonth--; if (state.currentMonth < 0) { state.currentMonth = 11; state.currentYear--; } renderAll();
+    });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      state.currentMonth++; if (state.currentMonth > 11) { state.currentMonth = 0; state.currentYear++; } renderAll();
+    });
+    document.getElementById('previewOthersToggle').addEventListener('change', e => {
+      state.previewAsOthers = e.target.checked; renderAll();
+      showToast(e.target.checked ? '已隐藏私密日程' : '已显示全部日程');
+    });
+    document.getElementById('plainLangToggle').addEventListener('change', e => {
+      state.plainLanguage = e.target.checked; renderAll();
+    });
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchNav(b.dataset.nav)));
+
+    // Quick NL bar
+    document.getElementById('quickNLForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const raw = document.getElementById('quickNLInput').value.trim();
+      if (!raw) return;
+      const m = raw.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?/);
+      const dateStr = m ? fmtDate(2027, Number(m[1]) - 1, Number(m[2])) : fmtDate(state.currentYear, state.currentMonth, 18);
+      const fInfo = lookupFlightByCode(raw);
+      state.events.push({
+        id: 'nl_' + Date.now(),
+        user: state.activeProfile !== 'overlap' ? state.activeProfile : 'lih',
+        date: dateStr,
+        type: fInfo ? 'flight' : 'meetup',
+        title: fInfo ? fInfo.code : raw.replace(/\d{1,2}\s*月\s*\d{1,2}\s*[日号]?/g, '').trim() || raw,
+        route: fInfo ? fInfo.route : undefined,
+        time: fInfo ? fInfo.time : '',
+        reportTime: fInfo ? fInfo.reportTime : undefined,
+      });
+      saveState();
+      document.getElementById('quickNLInput').value = '';
+      renderAll();
+      showToast(fInfo ? `已自动查出 ${fInfo.code} 并加入 ${dateStr}` : `已加入 ${dateStr}`);
+    });
+
+    // Day & Add Modals
+    document.getElementById('closeDayModalBtn').addEventListener('click', () => {
+      document.getElementById('dayModal').classList.add('hidden');
+      document.getElementById('dayModal').classList.remove('flex');
+    });
+    document.getElementById('dayModalAddBtn').addEventListener('click', () => {
+      document.getElementById('dayModal').classList.add('hidden');
+      document.getElementById('dayModal').classList.remove('flex');
+      openAddModal(state.selectedDate);
+    });
+    document.getElementById('quickAddHeaderBtn').addEventListener('click', () => openAddModal());
+    document.getElementById('closeAddModalBtn').addEventListener('click', () => {
+      document.getElementById('addModal').classList.add('hidden');
+      document.getElementById('addModal').classList.remove('flex');
+    });
+    document.getElementById('cancelAddBtn').addEventListener('click', () => {
+      document.getElementById('addModal').classList.add('hidden');
+      document.getElementById('addModal').classList.remove('flex');
+    });
+    document.getElementById('eventType').addEventListener('change', updateAddModalFlightUI);
+    document.querySelectorAll('[data-tpl]').forEach(btn => btn.addEventListener('click', () => {
+      document.getElementById('eventType').value = btn.dataset.tpl;
+      updateAddModalFlightUI();
+    }));
+    document.getElementById('lookupFlightBtn').addEventListener('click', () => {
+      const info = lookupFlightByCode(document.getElementById('eventTitle').value);
+      const hint = document.getElementById('flightLookupHint');
+      if (!info) { showToast('暂未找到该航班号（示例：SQ366 / SQ26）'); return; }
+      document.getElementById('eventTitle').value = info.code;
+      document.getElementById('eventRoute').value = info.route;
+      document.getElementById('eventTime').value = info.time;
+      document.getElementById('eventReportTime').value = info.reportTime;
+      hint.textContent = `已自动填入：${info.route} · 起降 ${info.time} · 报道 ${info.reportTime}`;
+      hint.classList.remove('hidden');
+    });
+    document.getElementById('eventPrivate').addEventListener('change', e => {
+      document.getElementById('shareTargetsWrap').classList.toggle('opacity-40', e.target.checked);
+      document.getElementById('shareTargetsWrap').classList.toggle('pointer-events-none', e.target.checked);
+    });
+    document.getElementById('toggleAllShareBtn').addEventListener('click', e => {
+      const cbs = Array.from(document.querySelectorAll('.share-target-cb'));
+      const allChecked = cbs.every(cb => cb.checked);
+      cbs.forEach(cb => cb.checked = !allChecked);
+      e.target.textContent = allChecked ? '全选' : '取消全选';
+    });
+    document.getElementById('addEventForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const date = document.getElementById('eventDate').value;
+      const type = document.getElementById('eventType').value;
+      const title = document.getElementById('eventTitle').value.trim();
+      if (!date || !title) return;
+      state.events.push({
+        id: 'ev_' + Date.now(),
+        user: state.activeProfile !== 'overlap' ? state.activeProfile : 'lih',
+        date,
+        type,
+        title,
+        route: document.getElementById('eventRoute').value.trim() || undefined,
+        time: document.getElementById('eventTime').value.trim(),
+        reportTime: document.getElementById('eventReportTime').value.trim() || undefined,
+        isPrivate: document.getElementById('eventPrivate').checked,
+      });
+      saveState();
+      const d = new Date(date + 'T00:00:00');
+      state.currentYear = d.getFullYear();
+      state.currentMonth = d.getMonth();
+      document.getElementById('addModal').classList.add('hidden');
+      document.getElementById('addModal').classList.remove('flex');
+      e.target.reset();
+      renderAll();
+      showToast(`已添加到 ${date}`);
+    });
+
+    // Import view
+    document.getElementById('importDropZone').addEventListener('click', () => document.getElementById('importFileInput').click());
+    document.getElementById('importFileInput').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const st = document.getElementById('importStatusText');
+      st.textContent = `已选择「${f.name}」（演示版已记录）`;
+      st.classList.remove('hidden');
+      showToast('文件已上传');
+    });
+    document.getElementById('fillSamplePasteBtn').addEventListener('click', () => {
+      document.getElementById('smartPasteInput').value = '2027-02-18 SQ366\n2027-02-20 和 K 吃火锅 1900-2100';
+    });
+    document.getElementById('parsePasteBtn').addEventListener('click', () => {
+      const lines = document.getElementById('smartPasteInput').value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      let added = 0;
+      lines.forEach(line => {
+        const dm = line.match(/(\d{4}-\d{2}-\d{2})/);
+        if (!dm) return;
+        const rest = line.replace(dm[1], '').trim();
+        const fi = lookupFlightByCode(rest);
+        state.events.push({
+          id: 'p_' + Date.now() + '_' + added,
+          user: document.getElementById('importTargetUser').value || 'lih',
+          date: dm[1],
+          type: fi ? 'flight' : 'meetup',
+          title: fi ? fi.code : rest,
+          route: fi ? fi.route : undefined,
+          time: fi ? fi.time : '',
+          reportTime: fi ? fi.reportTime : undefined,
+        });
+        added++;
+      });
+      if (!added) { showToast('未识别到 YYYY-MM-DD 日期'); return; }
+      saveState();
+      switchNav('calendar');
+      renderAll();
+      showToast(`已导入 ${added} 条日程`);
+    });
+
+    // Settings
+    document.getElementById('langSelect').addEventListener('change', e => {
+      state.lang = e.target.value; saveState(); showToast('语言设置已保存');
+    });
+    document.getElementById('addHolidayCountryBtn').addEventListener('click', () => {
+      const raw = document.getElementById('holidayCountrySearch').value.trim().toLowerCase();
+      if (!raw) return;
+      const hit = ALL_HOLIDAY_COUNTRIES.find(c => c.name.toLowerCase().includes(raw) || c.code.toLowerCase() === raw);
+      const code = hit ? hit.code : raw.toUpperCase().slice(0, 3);
+      if (!state.holidayRegions.includes(code)) state.holidayRegions.push(code);
+      saveState();
+      document.getElementById('holidayCountrySearch').value = '';
+      renderSelectedHolidayChips();
+      renderCalendarGrid();
+      showToast(`已添加假期地区：${hit ? hit.name : code}`);
+    });
+    document.getElementById('saveCrewPrefBtn').addEventListener('click', () => {
+      state.reportLead = Number(document.getElementById('prefReportLead').value) || 120;
+      saveState();
+      showToast(`已保存：默认起飞前 ${state.reportLead} 分钟报道`);
+    });
+
+    // Group Modal
+    function openGroupModal() {
+      document.getElementById('groupMemberCheckboxes').innerHTML = Object.values(state.users).filter(u => u.id !== 'lih').map(u =>
+        `<label class="flex items-center justify-between p-2 rounded-xl bg-[#FFFBF7] border border-[#F3E7DE] text-xs cursor-pointer"><span>${u.name}</span><input type="checkbox" class="grp-m-cb accent-[#F28B82]" value="${u.id}" /></label>`
+      ).join('');
+      document.getElementById('groupModal').classList.remove('hidden');
+      document.getElementById('groupModal').classList.add('flex');
+    }
+    document.getElementById('openCreateGroupHeaderBtn').addEventListener('click', openGroupModal);
+    document.getElementById('openCreateGroupBtn').addEventListener('click', openGroupModal);
+    document.getElementById('closeGroupModalBtn').addEventListener('click', () => {
+      document.getElementById('groupModal').classList.add('hidden');
+      document.getElementById('groupModal').classList.remove('flex');
+    });
+    document.getElementById('cancelGroupBtn').addEventListener('click', () => {
+      document.getElementById('groupModal').classList.add('hidden');
+      document.getElementById('groupModal').classList.remove('flex');
+    });
+    document.querySelectorAll('[data-gcolor]').forEach(btn => btn.addEventListener('click', () => {
+      state.newGroupColor = btn.dataset.gcolor;
+      document.querySelectorAll('[data-gcolor]').forEach(b => b.classList.remove('ring-2', 'ring-offset-2', 'ring-[#463F3A]'));
+      btn.classList.add('ring-2', 'ring-offset-2', 'ring-[#463F3A]');
+    }));
+    document.getElementById('createGroupForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('newGroupName').value.trim();
+      if (!name) return;
+      const picked = Array.from(document.querySelectorAll('.grp-m-cb:checked')).map(c => c.value);
+      const id = 'grp_' + Date.now();
+      state.groups.push({ id, name, color: state.newGroupColor, members: ['lih', ...picked], isSystem: false });
+      state.activeGroup = id;
+      saveState();
+      document.getElementById('groupModal').classList.add('hidden');
+      document.getElementById('groupModal').classList.remove('flex');
+      e.target.reset();
+      switchNav('calendar');
+      renderAll();
+      showToast(`已创建分组「${name}」`);
+    });
+
+    // Share Card Modal
+    let shareMode = 'month';
+    let sharePlatform = 'Instagram';
+    function populateShareFlightSelect() {
+      const sel = document.getElementById('shareFlightSelect');
+      const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}`;
+      const ownerId = state.activeProfile !== 'overlap' ? state.activeProfile : 'lih';
+      const flights = state.events.filter(e => e.type === 'flight' && e.date.startsWith(prefix) && (e.user === ownerId || state.activeProfile === 'overlap'));
+      sel.innerHTML = flights.length
+        ? flights.map(f => `<option value="${f.id}">${f.date.slice(5)} · ${f.title} ${f.route || ''} (${(state.users[f.user] || {}).name || ''})</option>`).join('')
+        : `<option value="">本月暂无航班</option>`;
+    }
+    function renderSharePreview() {
+      const card = document.getElementById('igPreviewCard');
+      const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}`;
+      const ownerId = state.activeProfile !== 'overlap' ? state.activeProfile : 'lih';
+      const owner = state.users[ownerId] || { name: 'F' };
+      if (shareMode === 'flight') {
+        const f = state.events.find(e => e.id === document.getElementById('shareFlightSelect').value) || state.events.find(e => e.type === 'flight');
+        if (!f) { card.innerHTML = `<div class="my-auto text-center text-xs text-slate-400">暂无航班</div>`; return; }
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-[10px]"><span class="px-2 py-0.5 rounded-full bg-white/80 font-semibold text-[#7A2E28]">${(state.users[f.user] || owner).name}</span><span class="text-slate-500">${f.date}</span></div>
+          <div class="my-auto text-center space-y-2 py-4">
+            <div class="text-2xl font-bold text-[#463F3A]">${f.title}</div>
+            <div class="text-sm font-semibold text-[#7A2E28]">${f.route || ''}</div>
+            ${f.time ? `<div class="inline-block px-3 py-1 rounded-full bg-[#FFF1B8] text-[#6B5215] text-[11px] font-semibold">${f.time}</div>` : ''}
+            ${f.reportTime ? `<div class="text-[10px] text-[#D96459] font-medium">报道时间 ${f.reportTime}</div>` : ''}
+          </div>
+          <div class="text-center text-[9.5px] text-slate-400">SkySync · ${sharePlatform}</div>`;
+      } else {
+        const flights = state.events.filter(e => e.type === 'flight' && e.user === ownerId && e.date.startsWith(prefix)).slice(0, 6);
+        const offs = state.events.filter(e => e.type === 'off' && e.user === ownerId && e.date.startsWith(prefix)).length;
+        const rows = flights.map(f => `<div class="flex items-center justify-between bg-white/75 rounded-lg px-2 py-1 text-[9.5px] text-[#463F3A]"><span>${f.date.slice(5)}</span><span class="font-bold text-[#7A2E28]">${f.title} ${f.route || ''}</span></div>`).join('');
+        card.innerHTML = `
+          <div>
+            <div class="text-[9px] font-semibold text-slate-400 tracking-wider uppercase">${MONTH_NAMES[state.currentMonth]} ${state.currentYear}</div>
+            <div class="text-base font-bold text-[#463F3A] mt-0.5">${owner.name} 的本月班表</div>
+            <div class="flex gap-1.5 mt-2 text-[9px] font-semibold"><span class="px-2 py-0.5 rounded-full bg-[#FFF1B8] text-[#6B5215]">${flights.length} 航段</span><span class="px-2 py-0.5 rounded-full bg-[#F1EEF6] text-[#5B5368]">${offs} 天休</span></div>
+          </div>
+          <div class="space-y-1 my-2">${rows || '<div class="text-[10px] text-slate-400 text-center">本月暂无航班</div>'}</div>
+          <div class="text-center text-[9.5px] text-slate-400">SkySync · ${sharePlatform}</div>`;
+      }
+    }
+    document.getElementById('openIgShareBtn').addEventListener('click', () => {
+      populateShareFlightSelect();
+      renderSharePreview();
+      document.getElementById('igModal').classList.remove('hidden');
+      document.getElementById('igModal').classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('closeIgModalBtn').addEventListener('click', () => {
+      document.getElementById('igModal').classList.add('hidden');
+      document.getElementById('igModal').classList.remove('flex');
+    });
+    document.querySelectorAll('.ig-mode-btn').forEach(btn => btn.addEventListener('click', () => {
+      shareMode = btn.dataset.igmode;
+      document.querySelectorAll('.ig-mode-btn').forEach(b => {
+        const active = b.dataset.igmode === shareMode;
+        b.classList.toggle('bg-[#463F3A]', active); b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-slate-100', !active); b.classList.toggle('text-slate-600', !active);
+      });
+      document.getElementById('shareFlightPickerWrap').classList.toggle('hidden', shareMode !== 'flight');
+      if (shareMode === 'flight') populateShareFlightSelect();
+      renderSharePreview();
+    }));
+    document.getElementById('shareFlightSelect').addEventListener('change', renderSharePreview);
+    document.querySelectorAll('.share-plat-btn').forEach(btn => btn.addEventListener('click', () => {
+      sharePlatform = btn.textContent.trim();
+      document.querySelectorAll('.share-plat-btn').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('border-[#F28B82]', active); b.classList.toggle('bg-[#FFF0EE]', active); b.classList.toggle('text-[#7A2E28]', active); b.classList.toggle('font-semibold', active);
+        b.classList.toggle('border-slate-200', !active); b.classList.toggle('bg-white', !active); b.classList.toggle('text-slate-600', !active);
+      });
+      document.getElementById('downloadBtnText').textContent = `下载图片发 ${sharePlatform}`;
+      renderSharePreview();
+    }));
+    document.getElementById('downloadIgBtn').addEventListener('click', () => showToast(`已准备 ${sharePlatform} 分享图片`));
+
+    // Onboarding
+    document.getElementById('onboardingConfirmBtn').addEventListener('click', () => {
+      const raw = document.getElementById('onboardingCountryInput').value.trim().toLowerCase();
+      if (raw) {
+        const matched = ALL_HOLIDAY_COUNTRIES.filter(c => raw.includes(c.code.toLowerCase()) || raw.includes(c.name.toLowerCase().slice(2))).map(c => c.code);
+        if (matched.length) state.holidayRegions = Array.from(new Set(matched));
+      }
+      state.onboardingDone = true;
+      saveState();
+      document.getElementById('onboardingModal').classList.add('hidden');
+      document.getElementById('onboardingModal').classList.remove('flex');
+      renderAll();
+    });
+    if (!state.onboardingDone) {
+      document.getElementById('onboardingModal').classList.remove('hidden');
+      document.getElementById('onboardingModal').classList.add('flex');
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
