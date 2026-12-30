@@ -8,6 +8,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -115,31 +116,31 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col pb-20 sm:pb-0">
 
   <!-- Top App Header -->
   <header id="mainTopHeader" class="sticky top-0 z-30 bg-[#FFFDFB]/95 backdrop-blur border-b border-[#EFE6DC]">
-    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+    <div class="max-w-[1440px] mx-auto px-2.5 sm:px-6 min-h-14 py-1.5 flex flex-wrap items-center justify-between gap-2">
       <!-- Brand + Active Circle Switcher -->
-      <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-xl bg-[#5E534C] text-[#F7F5F2] flex items-center justify-center shrink-0 shadow-sm">
           <i data-lucide="plane-takeoff" class="w-4 h-4"></i>
         </div>
         <div class="leading-tight min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="font-bold text-sm sm:text-base tracking-tight text-[#463F3A]">SkySync</span>
-            <span class="hidden md:inline-block text-[11px] px-2 py-0.5 rounded-full bg-[#F5EFE8] text-[#6E6259] font-medium">云享日历</span>
-            <span id="cloudSyncBadge" class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium">
+            <span class="font-bold text-sm sm:text-base tracking-tight text-[#463F3A] whitespace-nowrap shrink-0">SkySync</span>
+            <span class="hidden md:inline-block text-[11px] px-2 py-0.5 rounded-full bg-[#F5EFE8] text-[#6E6259] font-medium whitespace-nowrap shrink-0">云享日历</span>
+            <span id="cloudSyncBadge" class="hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium whitespace-nowrap shrink-0">
               <span id="cloudSyncDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="cloudSyncText">本地模式</span>
             </span>
 
             <!-- Circle / Group Switcher -->
-            <div class="relative inline-flex items-center">
-              <button id="groupSwitcherBtn" type="button" class="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full font-semibold border transition cursor-pointer" style="background: var(--group-tint); color: var(--group-color); border-color: var(--group-border);">
-                <span id="groupDot" class="w-1.5 h-1.5 rounded-full" style="background: var(--group-color);"></span>
-                <span id="activeGroupName">飞行组 + 闺蜜圈</span>
-                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+            <div class="relative inline-flex items-center shrink-0">
+              <button id="groupSwitcherBtn" type="button" class="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full font-semibold border transition cursor-pointer whitespace-nowrap" style="background: var(--group-tint); color: var(--group-color); border-color: var(--group-border);">
+                <span id="groupDot" class="w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--group-color);"></span>
+                <span id="activeGroupName">我的日曆</span>
+                <i data-lucide="chevron-down" class="w-3 h-3 opacity-80 shrink-0"></i>
               </button>
               <div id="groupSwitcherMenu" class="hidden absolute left-0 top-full mt-1.5 w-52 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-50">
                 <div class="px-3 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">切换共享圈子</div>
@@ -157,31 +158,36 @@
         </div>
       </div>
 
-      <!-- Primary Navigation -->
-      <nav class="flex items-center bg-[#F4ECE3] p-1 rounded-xl border border-[#E8DDD0]">
-        <button data-nav="calendar" class="nav-btn px-2.5 sm:px-3.5 py-1 rounded-lg text-xs font-semibold bg-white text-[#463F3A] shadow-xs transition">
+      <!-- Primary Navigation (Desktop / Tablet) -->
+      <nav class="hidden sm:flex items-center bg-[#F4ECE3] p-1 rounded-xl border border-[#E8DDD0]">
+        <button data-nav="calendar" class="nav-btn px-3.5 py-1 rounded-lg text-xs font-semibold bg-white text-[#463F3A] shadow-xs transition whitespace-nowrap">
           日历
         </button>
-        <button data-nav="import" class="nav-btn px-2.5 sm:px-3.5 py-1 rounded-lg text-xs font-medium text-[#6E6259] hover:text-[#463F3A] transition">
+        <button data-nav="import" class="nav-btn px-3.5 py-1 rounded-lg text-xs font-medium text-[#6E6259] hover:text-[#463F3A] transition whitespace-nowrap">
           行程导入
         </button>
-        <button data-nav="friends" class="nav-btn px-2.5 sm:px-3.5 py-1 rounded-lg text-xs font-medium text-[#6E6259] hover:text-[#463F3A] transition">
+        <button data-nav="friends" class="nav-btn px-3.5 py-1 rounded-lg text-xs font-medium text-[#6E6259] hover:text-[#463F3A] transition whitespace-nowrap">
           好友
         </button>
-        <button data-nav="settings" class="nav-btn px-2.5 sm:px-3.5 py-1 rounded-lg text-xs font-medium text-[#6E6259] hover:text-[#463F3A] transition">
+        <button data-nav="settings" class="nav-btn px-3.5 py-1 rounded-lg text-xs font-medium text-[#6E6259] hover:text-[#463F3A] transition whitespace-nowrap">
           设置
         </button>
       </nav>
 
       <!-- Right Quick Actions -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="openShareCardBtn" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F4ECE3] text-[#463F3A] hover:bg-[#EAE0D5] border border-[#E5D9CC] transition">
-          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="googleAuthHeaderBtn" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-[#463F3A] hover:bg-slate-50 border border-[#E5D9CC] transition whitespace-nowrap">
+          <span id="googleAuthHeaderAvatar" class="hidden w-4 h-4 rounded-full bg-[#5E534C] text-white text-[10px] font-bold items-center justify-center overflow-hidden"></span>
+          <i id="googleAuthHeaderIcon" data-lucide="log-in" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="googleAuthHeaderText">Google 登入</span>
+        </button>
+        <button id="openShareCardBtn" class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F4ECE3] text-[#463F3A] hover:bg-[#EAE0D5] border border-[#E5D9CC] transition whitespace-nowrap">
+          <i data-lucide="share-2" class="w-3.5 h-3.5 shrink-0"></i>
           <span class="hidden sm:inline">分享卡片</span>
         </button>
-        <button id="openAddEventBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#5E534C] text-[#F7F5F2] hover:bg-[#4B423C] shadow-xs transition">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>新增日程</span>
+        <button id="openAddEventBtn" class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#5E534C] text-[#F7F5F2] hover:bg-[#4B423C] shadow-xs transition whitespace-nowrap">
+          <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="whitespace-nowrap">新增日程</span>
         </button>
       </div>
     </div>
@@ -317,7 +323,10 @@
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
                 <span>智能解析说明</span>
               </div>
-              <p class="leading-relaxed text-amber-800/90">选择 PDF 或图片后会自动提取日程草稿；你也可以直接点下方示例快速体验「PDF 班表解析」或「聚会截图识别」。</p>
+              <p class="leading-relaxed text-amber-800/90">上传班表截图、餐厅订位或约饭聊天截图后，AI 会自动读取图片中的日期、航班号、起降时间与休假，并帮你算出报道时间。</p>
+              <div id="importImagePreviewWrap" class="hidden pt-2">
+                <img id="importImagePreview" alt="班表截图预览" class="w-full max-h-48 object-contain rounded-xl border border-amber-200 bg-white" />
+              </div>
               <div class="flex flex-wrap gap-1.5 pt-1">
                 <button id="demoPdfBtn" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 font-medium hover:bg-amber-100/60 transition">
                   载入 PDF 班表示例
@@ -330,17 +339,20 @@
           </div>
 
           <div class="lg:col-span-7 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-semibold text-slate-700">
                 识别结果确认 <span id="parsedCountBadge" class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 条待确认</span>
               </div>
-              <button id="confirmImportBtn" disabled class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#5E534C] text-[#F7F5F2] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#4B423C] transition">
-                确认导入到日历
-              </button>
+              <div class="flex items-center gap-2">
+                <label for="importTargetUser" class="text-[11px] font-medium text-slate-500 whitespace-nowrap">导入到：</label>
+                <select id="importTargetUser" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-200"></select>
+                <button id="confirmImportBtn" disabled class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#5E534C] text-[#F7F5F2] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#4B423C] transition whitespace-nowrap">
+                  确认导入到日历
+                </button>
+              </div>
             </div>
-
-            <div id="parsedDraftList" class="space-y-2 min-h-[220px] rounded-2xl border border-slate-100 bg-slate-50/50 p-3">
-              <div class="h-full min-h-[196px] flex flex-col items-center justify-center text-center text-slate-400 text-xs">
+            <div id="parsedDraftList" class="min-h-[196px] max-h-[340px] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+              <div class="h-full min-h-[172px] flex flex-col items-center justify-center text-center text-slate-400 text-xs">
                 <i data-lucide="inbox" class="w-7 h-7 mb-1.5 opacity-60"></i>
                 <div>尚未导入文件，请上传 PDF / 截图或点击左侧示例按钮</div>
               </div>
@@ -391,6 +403,19 @@
         <div class="border-b border-slate-100 pb-3.5">
           <h2 class="text-base font-bold text-[#463F3A]">设置</h2>
           <p class="text-xs text-slate-500 mt-0.5">自定义公共假期地区、报道提前时间、语言与数据管理。</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFF9F3] border border-[#EFE6DC] p-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="settingsAccountAvatar" class="w-9 h-9 rounded-full bg-[#5E534C] text-white flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden">我</div>
+            <div class="min-w-0">
+              <div id="settingsAccountName" class="text-xs font-bold text-[#463F3A] truncate">尚未登入（目前為訪客模式）</div>
+              <div id="settingsAccountEmail" class="text-[11px] text-slate-400 truncate">使用 Google 一鍵登入後，會自動記錄你的名字與獨立行程</div>
+            </div>
+          </div>
+          <button id="googleAuthSettingsBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-[#463F3A] hover:bg-slate-50 transition whitespace-nowrap">
+            用 Google 登入
+          </button>
         </div>
 
         <div class="flex items-center justify-between gap-4">
@@ -474,6 +499,26 @@
       </div>
     </section>
   </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav id="mobileBottomNav" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFDFB]/98 backdrop-blur border-t border-[#E8DDD0] px-2 py-1.5 grid grid-cols-4 gap-1 shadow-lg">
+    <button type="button" data-nav="calendar" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-semibold bg-[#F4ECE3] text-[#463F3A] transition">
+      <i data-lucide="calendar-days" class="w-4 h-4"></i>
+      <span>日历</span>
+    </button>
+    <button type="button" data-nav="import" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-medium text-[#6E6259] transition">
+      <i data-lucide="file-up" class="w-4 h-4"></i>
+      <span>导入</span>
+    </button>
+    <button type="button" data-nav="friends" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-medium text-[#6E6259] transition">
+      <i data-lucide="users" class="w-4 h-4"></i>
+      <span>好友</span>
+    </button>
+    <button type="button" data-nav="settings" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-medium text-[#6E6259] transition">
+      <i data-lucide="settings" class="w-4 h-4"></i>
+      <span>设置</span>
+    </button>
+  </nav>
 
   <!-- ==================== MODAL 1: ADD EVENT ==================== -->
   <div id="addEventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
@@ -745,7 +790,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#463F3A] text-white text-xs font-medium shadow-xl">
+  <div id="toast" class="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#463F3A] text-white text-xs font-medium shadow-xl">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
     <span id="toastText">已更新</span>
   </div>
@@ -753,16 +798,136 @@
   <script>
     // --- Firebase Configuration ---
     const FIREBASE_CONFIG = {
-      apiKey: "",
+      apiKey: "AIzaSyDsuqnGc5Q1-CsyN81jTVqzEa_Cul7jY5U",
       authDomain: "super-calender-f261c.firebaseapp.com",
       projectId: "super-calender-f261c",
       storageBucket: "super-calender-f261c.firebasestorage.app",
-      messagingSenderId: "",
-      appId: ""
+      messagingSenderId: "1052640713563",
+      appId: "1:1052640713563:web:741b8a159012149e22187e"
     };
     const CLOUD_DOC_PATH = { col: 'skysync_rooms', doc: 'main_shared_calendar' };
     let db = null;
+    let auth = null;
+    let currentAuthUser = null;
     let isApplyingCloudSnapshot = false;
+
+    function getCurrentMemberId() {
+      if (currentAuthUser && currentAuthUser.uid) return currentAuthUser.uid;
+      return 'me';
+    }
+
+    function updateAuthUI() {
+      const headerBtn = document.getElementById('googleAuthHeaderBtn');
+      const headerAvatar = document.getElementById('googleAuthHeaderAvatar');
+      const headerIcon = document.getElementById('googleAuthHeaderIcon');
+      const headerText = document.getElementById('googleAuthHeaderText');
+      const settingsAvatar = document.getElementById('settingsAccountAvatar');
+      const settingsName = document.getElementById('settingsAccountName');
+      const settingsEmail = document.getElementById('settingsAccountEmail');
+      const settingsBtn = document.getElementById('googleAuthSettingsBtn');
+
+      if (currentAuthUser) {
+        const displayName = currentAuthUser.displayName || (currentAuthUser.email ? currentAuthUser.email.split('@')[0] : '已登入');
+        const initial = displayName.charAt(0).toUpperCase();
+        if (headerText) headerText.textContent = displayName;
+        if (headerIcon) headerIcon.classList.add('hidden');
+        if (headerAvatar) {
+          headerAvatar.classList.remove('hidden');
+          headerAvatar.classList.add('inline-flex');
+          headerAvatar.innerHTML = currentAuthUser.photoURL
+            ? `<img src="${currentAuthUser.photoURL}" alt="${displayName}" class="w-full h-full object-cover" />`
+            : initial;
+        }
+        if (settingsAvatar) {
+          settingsAvatar.innerHTML = currentAuthUser.photoURL
+            ? `<img src="${currentAuthUser.photoURL}" alt="${displayName}" class="w-full h-full object-cover" />`
+            : initial;
+        }
+        if (settingsName) settingsName.textContent = displayName;
+        if (settingsEmail) settingsEmail.textContent = currentAuthUser.email || '已透過 Google 登入';
+        if (settingsBtn) settingsBtn.textContent = '登出帳號';
+      } else {
+        if (headerText) headerText.textContent = 'Google 登入';
+        if (headerIcon) headerIcon.classList.remove('hidden');
+        if (headerAvatar) {
+          headerAvatar.classList.add('hidden');
+          headerAvatar.classList.remove('inline-flex');
+          headerAvatar.innerHTML = '';
+        }
+        if (settingsAvatar) settingsAvatar.innerHTML = '我';
+        if (settingsName) settingsName.textContent = '尚未登入（目前為訪客模式）';
+        if (settingsEmail) settingsEmail.textContent = '使用 Google 一鍵登入後，會自動記錄你的名字與獨立行程';
+        if (settingsBtn) settingsBtn.textContent = '用 Google 登入';
+      }
+    }
+
+    async function handleGoogleAuthToggle() {
+      if (!auth) {
+        showToast('Firebase 登入尚未準備完成，請稍後再試');
+        return;
+      }
+      if (currentAuthUser) {
+        try {
+          await auth.signOut();
+          showToast('已登出帳號');
+        } catch (err) {
+          showToast('登出失敗，請稍後再試');
+        }
+      } else {
+        try {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          await auth.signInWithPopup(provider);
+          showToast('Google 登入成功！');
+        } catch (err) {
+          showToast('登入視窗已關閉或網域尚未授權');
+        }
+      }
+    }
+
+    function ensureAuthUserInState(user) {
+      if (!user || !user.uid) return 'me';
+      const uid = user.uid;
+      const displayName = user.displayName || (user.email ? user.email.split('@')[0] : '新成員');
+      const palette = ['#5E534C', '#E09F5A', '#9E82D6', '#7DA8F0', '#5CA48E', '#F28B82'];
+      if (!state.users[uid]) {
+        const color = palette[Object.keys(state.users).length % palette.length];
+        state.users[uid] = {
+          id: uid,
+          name: displayName,
+          role: user.email || 'Google 帳號',
+          color,
+          photoURL: user.photoURL || '',
+          note: '已透過 Google 登入'
+        };
+      } else {
+        state.users[uid].name = displayName;
+        if (user.photoURL) state.users[uid].photoURL = user.photoURL;
+        if (user.email) state.users[uid].role = user.email;
+      }
+      const activeGrp = getActiveGroupObj();
+      if (activeGrp && !activeGrp.members.includes(uid)) {
+        activeGrp.members.push(uid);
+      }
+      return uid;
+    }
+
+    function renderImportTargetSelect() {
+      const sel = document.getElementById('importTargetUser');
+      if (!sel) return;
+      const myUid = getCurrentMemberId();
+      const prev = sel.value;
+      const allIds = Object.keys(state.users);
+      sel.innerHTML = allIds.map(uid => {
+        const u = state.users[uid];
+        const tag = uid === myUid ? '（我）' : '';
+        return `<option value="${uid}">${u.name}${tag}</option>`;
+      }).join('');
+      if (prev && state.users[prev]) {
+        sel.value = prev;
+      } else if (state.users[myUid]) {
+        sel.value = myUid;
+      }
+    }
 
     function setCloudBadge(status, label) {
       const dot = document.getElementById('cloudSyncDot');
@@ -783,54 +948,87 @@
     }
 
     // --- Initial Users, Groups & Public Holidays Only (No Dummy Roster) ---
-    const INITIAL_USERS = {
-      me: { id: 'me', name: '我', role: '排班 / 生活', color: '#5E534C', note: '点击此处填写你的最新状态' },
-      k:  { id: 'k',  name: 'K',  role: '好友', color: '#E09F5A', note: '点击此处填写 K 的状态备注' },
-      f:  { id: 'f',  name: 'F',  role: '好友', color: '#9E82D6', note: '点击此处填写 F 的状态备注' },
-    };
+    const INITIAL_USERS = {};
 
     const INITIAL_GROUPS = [
       {
         id: 'g_main',
-        name: '飞行组 + 闺蜜圈',
+        name: '我的日曆',
         color: '#F28B82',
         tint: '#FFF0EE',
         border: '#FFDAD6',
-        members: ['me', 'k', 'f']
-      },
-      {
-        id: 'g_besties',
-        name: '周末聚会小队',
-        color: '#9E82D6',
-        tint: '#F4EFFF',
-        border: '#E3D7FF',
-        members: ['me', 'f']
+        members: []
       }
     ];
 
     const INITIAL_EVENTS = [
-      { id: 'h_sg1', user: 'holiday', region: 'SG', date: '2027-02-06', type: 'holiday', title: '🇸🇬 初一 CNY' },
-      { id: 'h_sg2', user: 'holiday', region: 'SG', date: '2027-02-07', type: 'holiday', title: '🇸🇬 初二 CNY' },
-      { id: 'h_my1', user: 'holiday', region: 'MY', date: '2027-02-01', type: 'holiday', title: '🇲🇾 FT Day' },
-      { id: 'h_my2', user: 'holiday', region: 'MY', date: '2027-02-06', type: 'holiday', title: '🇲🇾 CNY' },
-      { id: 'h_tw1', user: 'holiday', region: 'TW', date: '2027-02-05', endDate: '2027-02-09', type: 'holiday', title: '🇹🇼 春節連假' },
-      { id: 'h_tw2', user: 'holiday', region: 'TW', date: '2027-02-28', type: 'holiday', title: '🇹🇼 和平紀念日' },
-      { id: 'h_th1', user: 'holiday', region: 'TH', date: '2027-02-21', type: 'holiday', title: '🇹🇭 Makha Bucha' },
+      { id: 'h_sg1', user: 'holiday', region: 'SG', date: '2027-02-06', type: 'holiday', title: '農曆新年 初一' },
+      { id: 'h_sg2', user: 'holiday', region: 'SG', date: '2027-02-07', type: 'holiday', title: '農曆新年 初二' },
+      { id: 'h_my1', user: 'holiday', region: 'MY', date: '2027-02-01', type: 'holiday', title: '聯邦直轄區日' },
+      { id: 'h_my2', user: 'holiday', region: 'MY', date: '2027-02-06', type: 'holiday', title: '農曆新年 初一' },
+      { id: 'h_tw1', user: 'holiday', region: 'TW', date: '2027-02-05', endDate: '2027-02-09', type: 'holiday', title: '春節連假' },
+      { id: 'h_tw2', user: 'holiday', region: 'TW', date: '2027-02-28', type: 'holiday', title: '和平紀念日' },
+      { id: 'h_th1', user: 'holiday', region: 'TH', date: '2027-02-21', type: 'holiday', title: '萬佛節' },
     ];
 
     function sanitizeEventsList(rawEvents) {
       if (!Array.isArray(rawEvents)) return INITIAL_EVENTS.map(h => ({ ...h }));
       const sampleIds = new Set(['lf_1', 'lf_2', 'lf_3', 'bf_1', 'bf_2', 'm1', 'a1', 'c1']);
       const sampleTitles = new Set(['MXP', 'HKG', 'SQ366', 'SQ26', 'SQ227', 'MU6236']);
-      return rawEvents.filter(ev => {
-        if (!ev || typeof ev !== 'object') return false;
-        if (ev.type === 'holiday') return true;
-        if (ev._isSample === true) return false;
-        if (typeof ev.id === 'string' && (sampleIds.has(ev.id) || /^(lf_|bf_|m\d+|a\d+|c\d+|dummy_|sample_)/.test(ev.id))) {
-          return false;
+      const holidayById = new Map(INITIAL_EVENTS.map(h => [h.id, h]));
+      const seenHolidayIds = new Set();
+      const cleaned = [];
+      rawEvents.forEach(ev => {
+        if (!ev || typeof ev !== 'object') return;
+        if (ev.type === 'holiday') {
+          const fresh = holidayById.get(ev.id);
+          if (fresh && !seenHolidayIds.has(ev.id)) {
+            cleaned.push({ ...fresh });
+            seenHolidayIds.add(ev.id);
+          } else if (!fresh) {
+            cleaned.push({
+              ...ev,
+              title: String(ev.title || '').replace(/🇸🇬|🇲🇾|🇹🇼|🇹🇭|SG|MY|TW|TH|CNY/g, '').trim() || ev.title
+            });
+          }
+          return;
         }
-        if (ev.isSampleData && sampleTitles.has(ev.title)) return false;
-        return true;
+        if (ev._isSample === true) return;
+        if (typeof ev.id === 'string' && (sampleIds.has(ev.id) || /^(lf_|bf_|m\d+|a\d+|c\d+|dummy_|sample_)/.test(ev.id))) {
+          return;
+        }
+        if (ev.isSampleData && sampleTitles.has(ev.title)) return;
+        cleaned.push(ev);
+      });
+      // 確保最新的公共假期都在
+      INITIAL_EVENTS.forEach(h => {
+        if (!seenHolidayIds.has(h.id)) cleaned.push({ ...h });
+      });
+      return cleaned;
+    }
+
+    function sanitizeUsersMap(rawUsers) {
+      if (!rawUsers || typeof rawUsers !== 'object') return {};
+      const next = { ...rawUsers };
+      // 移除舊的預設假帳號 me / k / f
+      delete next.me;
+      delete next.k;
+      delete next.f;
+      return next;
+    }
+
+    function sanitizeGroupsList(rawGroups) {
+      if (!Array.isArray(rawGroups) || !rawGroups.length) return JSON.parse(JSON.stringify(INITIAL_GROUPS));
+      return rawGroups.map(g => {
+        const cleanedMembers = Array.isArray(g.members)
+          ? g.members.filter(id => id !== 'me' && id !== 'k' && id !== 'f')
+          : [];
+        const isOldDefaultName = /飞行组|飛行組|闺蜜圈|閨蜜圈/.test(g.name || '');
+        return {
+          ...g,
+          name: isOldDefaultName ? '我的日曆' : g.name,
+          members: cleanedMembers
+        };
       });
     }
 
@@ -944,8 +1142,8 @@
       if (!payload || typeof payload !== 'object') return;
       isApplyingCloudSnapshot = true;
       try {
-        if (payload.users && typeof payload.users === 'object') state.users = payload.users;
-        if (Array.isArray(payload.groups) && payload.groups.length) state.groups = payload.groups;
+        if (payload.users && typeof payload.users === 'object') state.users = sanitizeUsersMap(payload.users);
+        if (Array.isArray(payload.groups) && payload.groups.length) state.groups = sanitizeGroupsList(payload.groups);
         if (Array.isArray(payload.events)) state.events = sanitizeEventsList(payload.events);
         if (Array.isArray(payload.holidayRegions) && payload.holidayRegions.length) {
           state.holidayRegions = payload.holidayRegions;
@@ -963,8 +1161,8 @@
         const raw = localStorage.getItem('skysync_clean_v1');
         if (raw) {
           const saved = JSON.parse(raw);
-          if (saved.users) state.users = saved.users;
-          if (saved.groups) state.groups = saved.groups;
+          if (saved.users) state.users = sanitizeUsersMap(saved.users);
+          if (saved.groups) state.groups = sanitizeGroupsList(saved.groups);
           if (Array.isArray(saved.events)) state.events = sanitizeEventsList(saved.events);
           if (Array.isArray(saved.holidayRegions) && saved.holidayRegions.length) state.holidayRegions = saved.holidayRegions;
           if (saved.lang) state.lang = saved.lang;
@@ -977,16 +1175,33 @@
         if (window.firebase && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.apiKey) {
           const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
           db = app.firestore();
+          if (typeof app.auth === 'function') {
+            auth = app.auth();
+            auth.onAuthStateChanged((user) => {
+              currentAuthUser = user || null;
+              if (user) {
+                ensureAuthUserInState(user);
+                saveState();
+                renderAll();
+              }
+              updateAuthUI();
+            });
+          }
           setCloudBadge('syncing', '连接云端...');
           db.collection(CLOUD_DOC_PATH.col).doc(CLOUD_DOC_PATH.doc).onSnapshot(
             (docSnap) => {
               if (docSnap.exists) {
                 const cloudData = docSnap.data() || {};
                 const cleanedEvents = sanitizeEventsList(cloudData.events || []);
-                const hadDummyInCloud = Array.isArray(cloudData.events) && cleanedEvents.length !== cloudData.events.length;
-                applySharedPayload({ ...cloudData, events: cleanedEvents });
+                const cleanedUsers = sanitizeUsersMap(cloudData.users || {});
+                const cleanedGroups = sanitizeGroupsList(cloudData.groups || []);
+                const needCloudCleanup =
+                  JSON.stringify(cleanedEvents) !== JSON.stringify(cloudData.events || []) ||
+                  JSON.stringify(cleanedUsers) !== JSON.stringify(cloudData.users || {}) ||
+                  JSON.stringify(cleanedGroups) !== JSON.stringify(cloudData.groups || []);
+                applySharedPayload({ ...cloudData, users: cleanedUsers, groups: cleanedGroups, events: cleanedEvents });
                 setCloudBadge('live', '云端已同步');
-                if (hadDummyInCloud) saveState();
+                if (needCloudCleanup) saveState();
               } else {
                 setCloudBadge('live', '云端就绪');
                 saveState();
@@ -1048,6 +1263,12 @@
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       const members = getGroupMembers();
       if (members.length < 2) return [];
+      const hasAnyPersonalSchedule = state.events.some(ev => {
+        if (ev.type === 'holiday') return false;
+        if (ev.isPrivate && state.previewAsOthers) return false;
+        return members.includes(ev.user);
+      });
+      if (!hasAnyPersonalSchedule) return [];
       const result = [];
       for (let d = 1; d <= daysInMonth; d++) {
         const ds = formatDateStr(y, m, d);
@@ -1149,8 +1370,14 @@
       state.activeNav = nav;
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.nav === nav;
-        btn.className = `nav-btn px-2.5 sm:px-3.5 py-1 rounded-lg text-xs transition ${
+        btn.className = `nav-btn px-3.5 py-1 rounded-lg text-xs transition whitespace-nowrap ${
           active ? 'font-semibold bg-white text-[#463F3A] shadow-xs' : 'font-medium text-[#6E6259] hover:text-[#463F3A]'
+        }`;
+      });
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.nav === nav;
+        btn.className = `mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] transition ${
+          active ? 'font-semibold bg-[#F4ECE3] text-[#463F3A]' : 'font-medium text-[#6E6259]'
         }`;
       });
       ['calendar', 'import', 'friends', 'settings'].forEach(key => {
@@ -1163,10 +1390,11 @@
       }
       if (nav === 'friends') renderFriendsView();
       if (nav === 'settings') syncSettingsUI();
+      if (nav === 'import') renderImportTargetSelect();
       lucide.createIcons();
     }
 
-    document.querySelectorAll('.nav-btn').forEach(btn => {
+    document.querySelectorAll('.nav-btn, .mnav-btn').forEach(btn => {
       btn.addEventListener('click', () => switchNav(btn.dataset.nav));
     });
     const exitImportModeBtn = document.getElementById('exitImportModeBtn');
@@ -1358,14 +1586,14 @@
         const moreHtml = moreCount > 0 ? `<div class="text-[10px] text-slate-400 font-medium px-1">+${moreCount} 项</div>` : '';
 
         html += `
-          <div data-date="${cellDate}" class="cal-cell min-h-[96px] sm:min-h-[112px] p-1.5 flex flex-col cursor-pointer transition relative ${
+          <div data-date="${cellDate}" class="cal-cell min-w-0 overflow-hidden min-h-[92px] sm:min-h-[112px] p-1 sm:p-1.5 flex flex-col cursor-pointer transition relative ${
             !isCurrentMonth ? 'bg-[#FAF5EF]/70 text-slate-400' : 'bg-white'
           } ${isOverlap ? 'overlap-day' : ''} ${
             isSelected ? 'ring-2 ring-inset ring-[#5E534C]' : 'hover:bg-[#FFF9F3]'
           }">
-            <div class="flex items-center justify-between mb-1 px-0.5">
+            <div class="flex items-center justify-between gap-0.5 mb-1">
               <span class="${isOverlap ? 'overlap-day-num' : `text-xs font-semibold ${!isCurrentMonth ? 'text-slate-400' : 'text-slate-700'}`}">${cd}</span>
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-0.5 shrink-0">
                 ${isOverlap ? '<span class="overlap-badge-pill">可约</span>' : ''}
               </div>
             </div>
@@ -1379,84 +1607,73 @@
         `;
       }
 
-      const grid = document.getElementById('calendarGrid');
-      grid.innerHTML = html;
-      grid.querySelectorAll('.cal-cell').forEach(cell => {
+      document.getElementById('calendarGrid').innerHTML = html;
+      document.querySelectorAll('.cal-cell').forEach(cell => {
         cell.addEventListener('click', () => {
           state.selectedDate = cell.dataset.date;
           renderCalendar();
-          renderDayInspector();
+          renderSelectedDayInspector();
         });
       });
-      lucide.createIcons();
     }
 
-    function renderDayInspector() {
-      const dt = parseDateStr(state.selectedDate);
-      const weekNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-      document.getElementById('selectedDateTitle').textContent = `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日 ${weekNames[dt.getDay()]}`;
-
-      const overlaps = new Set(getOverlapDays(state.year, state.month));
-      const isOverlap = overlaps.has(state.selectedDate);
-      const overlapBox = document.getElementById('overlapDayBox');
-      if (overlapBox) {
-        overlapBox.classList.toggle('hidden', !isOverlap);
-        if (isOverlap) {
-          const names = getGroupMembers().map(id => state.users[id]?.name).filter(Boolean).join('、');
-          document.getElementById('overlapDayDetail').textContent = `${names} 当天均无冲突安排，适合约见面、吃饭或聚会。`;
-        }
-      }
+    function renderSelectedDayInspector() {
+      const ds = state.selectedDate;
+      const dt = parseDateStr(ds);
+      const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      document.getElementById('selectedDateTitle').textContent = `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日 ${weekDays[dt.getDay()]}`;
 
       const members = getGroupMembers();
-      const events = state.events.filter(ev => {
-        if (ev.type === 'holiday') return state.holidayRegions.includes(ev.region) && isDateInRange(state.selectedDate, ev.date, ev.endDate);
+      const dayEvents = state.events.filter(ev => {
+        if (ev.type === 'holiday') return state.holidayRegions.includes(ev.region) && isDateInRange(ds, ev.date, ev.endDate);
         if (ev.isPrivate && state.previewAsOthers) return false;
-        if (!isDateInRange(state.selectedDate, ev.date, ev.endDate)) return false;
+        if (!isDateInRange(ds, ev.date, ev.endDate)) return false;
         if (state.activeProfile === 'overlap') return ev.user === 'shared' || members.includes(ev.user);
         return ev.user === state.activeProfile || ev.user === 'shared';
       });
 
-      document.getElementById('selectedDateMeta').textContent = events.length ? `共 ${events.length} 条日程` : '当天暂无日程';
+      const meta = document.getElementById('selectedDateMeta');
+      meta.textContent = dayEvents.length ? `当天共 ${dayEvents.length} 项安排` : '当天暂无安排';
 
       const listEl = document.getElementById('selectedDayEvents');
-      if (!events.length) {
-        listEl.innerHTML = `
-          <div class="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">
-            当天没有安排，点右上角「+」即可快速添加
-          </div>
-        `;
-        return;
+      if (!dayEvents.length) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-6 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">当天暂无日程，点右上角「+」添加</div>`;
+      } else {
+        listEl.innerHTML = dayEvents.map(ev => {
+          const u = state.users[ev.user];
+          const cls = getEventPillStyle(ev);
+          const ownerTag = u ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white" style="background:${u.color}">${u.name}</span>` : '';
+          const delBtn = ev.type !== 'holiday' ? `<button data-delid="${ev.id}" class="del-ev-btn text-slate-400 hover:text-rose-500 p-1" title="删除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : '';
+          return `
+            <div class="rounded-xl p-2.5 border ${cls} space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${ownerTag}
+                  <span class="text-xs font-bold">${ev.title}</span>
+                  ${ev.isPrivate ? '<span class="text-[10px] opacity-70">🔒 私密</span>' : ''}
+                </div>
+                ${delBtn}
+              </div>
+              <div class="text-[11px] opacity-80">${ev.route ? ev.route + ' · ' : ''}${ev.time || '全天'}${ev.reportTime ? ` · 报道 ${ev.reportTime}` : ''}</div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.del-ev-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.events = state.events.filter(item => item.id !== btn.dataset.delid);
+            saveState();
+            renderAll();
+            showToast('已删除日程');
+          });
+        });
       }
 
-      listEl.innerHTML = events.map(ev => {
-        const u = state.users[ev.user];
-        const cls = getEventPillStyle(ev);
-        const canDelete = ev.type !== 'holiday';
-        return `
-          <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 space-y-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-md text-[10px] ${cls}">${ev.title}</span>
-                ${u ? `<span class="text-[10px] font-semibold text-slate-600">${u.name}</span>` : ''}
-                ${ev.isPrivate ? '<span class="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">🔒 私密</span>' : ''}
-              </div>
-              ${canDelete ? `<button data-delid="${ev.id}" class="del-ev-btn text-slate-400 hover:text-rose-500 p-0.5" title="删除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
-            </div>
-            ${ev.route || ev.time ? `<div class="text-[11px] text-slate-600 font-medium">${ev.route ? ev.route + ' · ' : ''}${ev.time || ''}</div>` : ''}
-            ${ev.reportTime ? `<div class="text-[11px] text-[#D96459] font-semibold">报道时间：${ev.reportTime}</div>` : ''}
-          </div>
-        `;
-      }).join('');
-
-      listEl.querySelectorAll('.del-ev-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.delid;
-          state.events = state.events.filter(e => e.id !== id);
-          saveState();
-          renderAll();
-          showToast('已删除日程');
-        });
-      });
+      const overlaps = new Set(getOverlapDays(state.year, state.month));
+      const overlapBox = document.getElementById('overlapDayBox');
+      if (overlapBox) {
+        overlapBox.classList.toggle('hidden', !overlaps.has(ds));
+      }
       lucide.createIcons();
     }
 
@@ -1464,23 +1681,21 @@
       applyGroupTheme();
       renderGroupSwitcher();
       renderMemberSwitcher();
+      renderImportTargetSelect();
       renderCalendar();
-      renderDayInspector();
-      const btnText = document.getElementById('previewModeText');
-      if (btnText) {
-        btnText.textContent = state.previewAsOthers ? '当前视角：他人视角（已隐藏私密）' : '当前视角：自己（含私密日程）';
-      }
+      renderSelectedDayInspector();
+      lucide.createIcons();
     }
 
-    // --- Month & Toolbar Controls ---
+    // Top bar quick controls
     document.getElementById('prevMonthBtn').addEventListener('click', () => {
-      state.month -= 1;
-      if (state.month < 0) { state.month = 11; state.year -= 1; }
+      state.month--;
+      if (state.month < 0) { state.month = 11; state.year--; }
       renderAll();
     });
     document.getElementById('nextMonthBtn').addEventListener('click', () => {
-      state.month += 1;
-      if (state.month > 11) { state.month = 0; state.year += 1; }
+      state.month++;
+      if (state.month > 11) { state.month = 0; state.year++; }
       renderAll();
     });
     document.getElementById('todayBtn').addEventListener('click', () => {
@@ -1490,22 +1705,154 @@
       state.selectedDate = formatDateStr(now.getFullYear(), now.getMonth(), now.getDate());
       renderAll();
     });
+    document.getElementById('groupSwitcherBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('groupSwitcherMenu').classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => {
+      const menu = document.getElementById('groupSwitcherMenu');
+      if (menu) menu.classList.add('hidden');
+    });
     document.getElementById('togglePreviewModeBtn').addEventListener('click', () => {
       state.previewAsOthers = !state.previewAsOthers;
+      document.getElementById('previewModeText').textContent = state.previewAsOthers
+        ? '当前视角：他人（已隐藏私密日程）'
+        : '当前视角：自己（含私密日程）';
       renderAll();
-      showToast(state.previewAsOthers ? '已切换为他人视角（私密日程已隐藏）' : '已切回自己视角');
     });
 
-    const groupSwitcherBtn = document.getElementById('groupSwitcherBtn');
-    const groupSwitcherMenu = document.getElementById('groupSwitcherMenu');
-    groupSwitcherBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      groupSwitcherMenu.classList.toggle('hidden');
-      lucide.createIcons();
-    });
-    document.addEventListener('click', (e) => {
-      if (!groupSwitcherMenu.contains(e.target) && !groupSwitcherBtn.contains(e.target)) {
-        groupSwitcherMenu.classList.add('hidden');
+    // AI Roster Image / PDF Import via Vercel Serverless Backend
+    document.getElementById('importFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const list = document.getElementById('parsedDraftList');
+      const previewWrap = document.getElementById('importImagePreviewWrap');
+      const previewImg = document.getElementById('importImagePreview');
+      const lead = Number(state.prefs.reportLead) || 120;
+
+      // Read file as base64 data URL
+      const readAsBase64 = (f) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(f);
+      });
+
+      try {
+        const dataUrl = await readAsBase64(file);
+        const isImage = file.type && file.type.startsWith('image/');
+        if (isImage && previewWrap && previewImg) {
+          previewImg.src = dataUrl;
+          previewWrap.classList.remove('hidden');
+        } else if (previewWrap) {
+          previewWrap.classList.add('hidden');
+        }
+
+        const base64Data = String(dataUrl).split(',')[1];
+        const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
+
+        // Show loading state
+        list.innerHTML = `
+          <div class="h-full min-h-[196px] flex flex-col items-center justify-center text-center text-[#5E534C] text-xs gap-2">
+            <div class="w-7 h-7 border-2 border-[#5E534C]/25 border-t-[#5E534C] rounded-full animate-spin"></div>
+            <div class="font-semibold">AI 正在识别「${file.name}」里的班表与日期...</div>
+            <div class="text-[11px] text-slate-400">正在提取航班号、航线、起降时间与休假</div>
+          </div>
+        `;
+
+        const promptText = `你是一个专业的航空公司班表与个人日程识别助手。请仔细阅读这张图片或 PDF 中的所有内容，提取出每一天的班次、航班、外站停留、休假（OFF/AL/SBY）或聚会日程。
+请严格以 JSON 数组格式返回，每个对象包含以下字段：
+- date: 字符串，格式为 "YYYY-MM-DD"（如果图中没有写年份，请默认使用 ${state.year} 年，月份默认 ${String(state.month + 1).padStart(2, '0')} 月）
+- endDate: 可选字符串，格式为 "YYYY-MM-DD"（仅用于连续多天的外站停留 dest 或连续休假 off）
+- type: 字符串，只能是 "flight"（航班）、"dest"（外站停留/城市代码）、"off"（休假/OFF/AL）、"standby"（待命/SBY）、"work"（工作）、"meetup"（聚会）之一
+- title: 字符串（航班请写航班号如 "SQ366"；外站请写机场代码如 "MXP"；休假写 "OFF" 或原文）
+- route: 可选字符串（如 "SIN-FCO"）
+- time: 可选字符串（如 "0159-0753"）
+如果完全无法识别出任何日程，请返回空数组 []。`;
+
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: promptText },
+                { inlineData: { mimeType, data: base64Data } }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  date: { type: "STRING" },
+                  endDate: { type: "STRING" },
+                  type: { type: "STRING" },
+                  title: { type: "STRING" },
+                  route: { type: "STRING" },
+                  time: { type: "STRING" }
+                },
+                required: ["date", "type", "title"]
+              }
+            }
+          }
+        };
+
+        const response = await fetch('/api/parse-roster', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mimeType, base64Data, promptText })
+        });
+
+        if (!response.ok) {
+          throw new Error(`API status ${response.status}`);
+        }
+
+        const result = await response.json();
+        const parsed = result?.events || [];
+
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          state.draftEvents = [];
+          renderDraftList();
+          showToast('已读取图片，但没有找到明确的日程或班表文字');
+          return;
+        }
+        const targetUid = (document.getElementById('importTargetUser') && document.getElementById('importTargetUser').value) || getCurrentMemberId();
+        state.draftEvents = parsed.map(item => {
+          const evType = ['flight', 'dest', 'off', 'standby', 'work', 'meetup', 'gym', 'travel'].includes(item.type)
+            ? item.type
+            : 'work';
+          let reportTime;
+          if (evType === 'flight' && item.time) {
+            const dep = String(item.time).split('-')[0].replace(/[^\d]/g, '').slice(0, 4);
+            if (dep.length === 4) reportTime = calcReportTime(dep, lead);
+          }
+          return {
+            user: targetUid,
+            date: item.date,
+            endDate: item.endDate || undefined,
+            type: evType,
+            title: item.title,
+            route: item.route || undefined,
+            time: item.time || '',
+            reportTime
+          };
+        });
+
+        renderDraftList();
+        showToast(`成功识别出 ${state.draftEvents.length} 条日程，请确认后导入！`);
+      } catch (err) {
+        state.draftEvents = [];
+        renderDraftList();
+        showToast('AI 识别暂时无法连接，请稍后再试或检查 API 设置');
+      } finally {
+        e.target.value = '';
       }
     });
 
@@ -1531,10 +1878,11 @@
         `<option value="shared">共享给当前圈子（${getActiveGroupObj().name}）</option>`,
         ...members.map(uid => `<option value="${uid}">${state.users[uid].name}</option>`)
       ].join('');
-      userSelect.value = state.activeProfile !== 'overlap' && state.users[state.activeProfile] ? state.activeProfile : 'me';
+      const myUid = getCurrentMemberId();
+      userSelect.value = state.activeProfile !== 'overlap' && state.users[state.activeProfile] ? state.activeProfile : (state.users[myUid] ? myUid : 'me');
 
       const targetsBox = document.getElementById('eventShareTargets');
-      const shareFriends = members.filter(uid => uid !== 'me');
+      const shareFriends = members.filter(uid => uid !== myUid);
       targetsBox.innerHTML = shareFriends.map(uid => {
         const u = state.users[uid];
         return `
@@ -1693,22 +2041,14 @@
       showToast('已载入聚会截图解析示例');
     });
 
-    document.getElementById('importFileInput').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const baseDate = state.selectedDate || '2027-02-08';
-      state.draftEvents = [
-        { user: 'me', date: baseDate, type: 'meetup', title: file.name.replace(/\.[^.]+$/, '').slice(0, 18) || '导入日程', time: '1400-1600' }
-      ];
-      renderDraftList();
-      showToast(`已解析「${file.name}」`);
-    });
-
     document.getElementById('confirmImportBtn').addEventListener('click', () => {
       if (!state.draftEvents.length) return;
+      const targetUid = (document.getElementById('importTargetUser') && document.getElementById('importTargetUser').value) || getCurrentMemberId();
+      const targetName = (state.users[targetUid] && state.users[targetUid].name) || '成员';
       state.draftEvents.forEach((d, i) => {
         state.events.push({
           ...d,
+          user: targetUid,
           id: 'imp_' + Date.now() + '_' + i,
           groupId: state.activeGroup,
         });
@@ -1720,7 +2060,7 @@
       state.selectedDate = firstDate;
       switchNav('calendar');
       renderAll();
-      showToast('已导入并同步到日历');
+      showToast(`已导入并同步到「${targetName}」的日历`);
     });
 
     // --- Friends & Circles View ---
@@ -2248,6 +2588,11 @@
       showToast('已清空所有日程，保留公共假期');
     });
 
+    const googleAuthHeaderBtn = document.getElementById('googleAuthHeaderBtn');
+    const googleAuthSettingsBtn = document.getElementById('googleAuthSettingsBtn');
+    if (googleAuthHeaderBtn) googleAuthHeaderBtn.addEventListener('click', handleGoogleAuthToggle);
+    if (googleAuthSettingsBtn) googleAuthSettingsBtn.addEventListener('click', handleGoogleAuthToggle);
+
     // --- First-Time Onboarding Modal ---
     const COUNTRY_KEYWORD_MAP = [
       { code: 'SG', label: '🇸🇬 新加坡', keys: ['新加坡', 'singapore', 'sg', 'sin'] },
@@ -2306,6 +2651,7 @@
 
     // Boot
     renderAll();
+    updateAuthUI();
     initCloudSync();
     lucide.createIcons();
   </script>
